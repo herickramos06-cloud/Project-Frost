@@ -720,6 +720,60 @@ Registro de decisiones de diseño, soluciones a problemas técnicos y convencion
 
 ---
 
+## 2026-12-06
+
+*El juego ya está instalado en el teléfono del desarrollador y se puede probar en cualquier momento (tarea 5.5 desbloqueada).*
+
+### Decisión 1 (RT-17): el dibujo del cono de visión se conserva
+* **Decisión del desarrollador:** se mantiene el andamiaje de depuración (`mostrar_vision` y `_draw()` en `infected.gd`). **Excepción a la convención 8** («el código de producción no conserva andamiaje de depuración»).
+* **Motivo:** el sprite del infectado es un círculo negro, sin cabeza ni ojos, y no deja ver hacia dónde mira. El cono es hoy la única forma de saberlo jugando.
+* **Cuándo se retira:** cuando el arte del infectado muestre su dirección. Queda anotado junto a `mostrar_vision`.
+* **Archivos:** [infected.gd](file:///c:/Users/HERICK/Desktop/PROJECT-FROST/juego-zombies-2d/Scripts/Infected/infected.gd) (sólo comentario).
+
+### Decisión 2-B (RT-02, cierra RT-14): sólo golpea el infectado que te ha notado
+* **Problema:** el ataque no miraba si el infectado te había detectado. Alteración detecta en redondo a 48 px y su ataque alcanza a 54, así que en esa franja de 6 px te golpeaba por la espalda sin haberte notado. Medido: **2 golpes en 3 s** a un Player quieto a 51 px de su espalda, sin salir de Rutina.
+* **Decisión del desarrollador:** regla general para todas las fases: sólo golpea quien está en Alerta o más. Detectarte ya lo pone ahí en el mismo fotograma, así que «haberte detectado» queda incluido. «Si pasas por su espalda y no te ha notado, no te hace daño; si está en alerta y te toca, sí.»
+* **Reparación:** `_puede_golpear()` en `infected.gd` (estado distinto de Rutina y Player no protegido) sustituye a la comprobación de protección en `_procesar_ataque()` y en `body_entered`. Igual que con la protección, quien ya está encima deja el ataque listo y golpea en cuanto te nota.
+* **RT-14 queda cerrado:** sólo existía si se elegía «Alteración no hace daño» con `damage_amount = 0`. Con la B, Alteración conserva su daño de 10.
+* **Archivos:** [infected.gd](file:///c:/Users/HERICK/Desktop/PROJECT-FROST/juego-zombies-2d/Scripts/Infected/infected.gd) | [test_rt02_ataque_sin_detectar.gd](file:///c:/Users/HERICK/Desktop/PROJECT-FROST/juego-zombies-2d/Tests/test_rt02_ataque_sin_detectar.gd) | [test_rt02_ataque_sin_detectar.tscn](file:///c:/Users/HERICK/Desktop/PROJECT-FROST/juego-zombies-2d/Tests/test_rt02_ataque_sin_detectar.tscn)
+* **Verificación** (`main.tscn` real, infectado clavado en suelo abierto y Player quieto a 51 px de su espalda): antes **3 PASS, 1 FAIL** (2 golpes sin notarte); después **4/4**: 0 golpes sin notarte, 1 golpe al momento si está en Alerta, y Hostilidad, que a 51 px te detecta, te sigue golpeando.
+
+### Decisión 3-B (cierra RT-05 para Alteración): al investigar, Alteración olvida el sitio y deambula
+* **Problema:** Alteración caminaba al sitio donde te vio, se paraba a 60 px y se quedaba plantado mirando a un punto fijo hasta calmarse: **4,02 s** si te perdió a 40 px (ni siquiera caminaba), 3,28 s a 90 px y 2,68 s a 128 px.
+* **Decisión del desarrollador:** al llegar, olvida el sitio y deambula nervioso hasta calmarse, como en RT-04. «Alteración es la fase menos peligrosa y ese comportamiento le va bien.»
+* **Reparación:** en `_conducta_alerta()`, cuando llega al punto recordado (`_llego_a()`), `_tiene_memoria = false`. Desde el fotograma siguiente usa la conducta que ya existía de Alerta sin memoria: merodear con pausas a la mitad. Hostilidad y Adaptación no llegan a Alerta con memoria (desde RT-04 olvidan al rendirse), así que en la práctica sólo afecta a Alteración.
+* **RT-05:** la memoria de Alteración ya no sobrevive a la investigación. Con lo de RT-04, ninguna fase conserva memoria vieja.
+* **Archivos:** [infected.gd](file:///c:/Users/HERICK/Desktop/PROJECT-FROST/juego-zombies-2d/Scripts/Infected/infected.gd) | [test_alteracion_investiga.gd](file:///c:/Users/HERICK/Desktop/PROJECT-FROST/juego-zombies-2d/Tests/test_alteracion_investiga.gd) | [test_alteracion_investiga.tscn](file:///c:/Users/HERICK/Desktop/PROJECT-FROST/juego-zombies-2d/Tests/test_alteracion_investiga.tscn)
+* **Verificación:** antes **3 PASS, 9 FAIL**; después **12/12 en 8 semillas**. Olvida el sitio a los 0,2–1,5 s según la distancia y su parada más larga baja a 1,2–1,8 s (límite 2,0 s = una pausa nerviosa más dos esperas de ruta).
+* Regresión de las decisiones 2-B y 3-B: salud 31/31, nombres 7/7, integración RT-06 29/29, RT-09 14/14, RT-04 16/16, arranque de navegación 13/13, RT-16 29/29, RT-10 10/10.
+
+### Roce con esquinas: medido y corregido (`path_desired_distance` = 8)
+* **Origen:** el desarrollador lo vio jugando («se pega a un muro, avanza muy lento y no se ve inteligente») y pidió medirlo y plantear una solución.
+* **Medición** (`Tests/test_roce_esquinas.tscn`, `main.tscn` real, tres infectados merodeando, Player fuera del grupo). Un roce es un tramo de ≥ 0,25 s en que el infectado quiere moverse pero avanza a menos de la mitad de lo que pide:
+  - **3 fases × 5 semillas × 90 s: 255 roces, 221 de más de 0,5 s; 12,8 % del tiempo en movimiento se pierde rozando; el más largo, 55,6 s** (un Hostilidad atascado en el pasillo norte con un compañero empujándolo).
+  - Siempre en los mismos sitios: el pasillo norte (128–192, 0–64) y dos esquinas del bloque interior (329, 217) y (329, 487).
+  - En el 100 % de los casos el infectado choca con el muro, tiene el centro ~3 px fuera de la malla y empuja casi en perpendicular (0,95). En los roces de esquina, la navegación le marca como siguiente punto **el destino final, a 250–950 px, sin esquinas intermedias**.
+  - En persecución (670–780 s de caza por partida) no apareció ningún roce: todos ocurren merodeando.
+* **Causa raíz:** el `NavigationAgent2D` del infectado da por alcanzado un punto de la ruta a **20 px** (`path_desired_distance` por defecto) y gira antes de tiempo, recortando la esquina. La malla sólo deja **2 px de holgura** (26 de encogido − 24 de cuerpo): el recorte mete el cuerpo contra el muro. Ya pegado a la esquina, ese punto queda a menos de 20 px, se lo vuelve a saltar y apunta directo al destino, a través de la pared, hasta que se desliza fuera de esos 20 px.
+* **Variantes medidas sin tocar el código del juego** (la prueba cambia los parámetros en tiempo de ejecución; en todas, las 1326 rutas entre 52 puntos del mapa siguen existiendo):
+  | Variante | Roces (5 semillas, merodeo) | > 0,5 s | Persecución |
+  |---|---|---|---|
+  | Actual (`path_desired_distance` 20) | 255 | 221 | 0 |
+  | **`path_desired_distance` 8** | **2** (0,3 s, empujado por un compañero, sin tocar muro) | **0** | 0 |
+  | `path_desired_distance` 4 | 0 | 0 | 0 |
+  | Rutas por el centro de los bordes (`EDGECENTERED`) | 0 | 0 | 0 |
+  | Malla con holgura 32 (sin tocar `path_desired_distance`) | 1 (2 semillas) | 1 de 5,7 s | — |
+* **Decisión del desarrollador:** aprobada la variante de 8 px.
+* **Reparación:** constante `DISTANCIA_PUNTO_RUTA = 8.0` en `infected.gd`, aplicada en `_ready()` a `_agent.path_desired_distance`, al lado de `target_desired_distance` (que sigue en 60 px: llegar al destino final no cambia). Se descartaron 4 px porque Adaptación recorre 4,7 px por fotograma y quedaría casi sin margen, y las rutas por el centro de los bordes porque cambian el aspecto de todos los recorridos y hacen andar un 6 % más.
+* **Archivos:** [infected.gd](file:///c:/Users/HERICK/Desktop/PROJECT-FROST/juego-zombies-2d/Scripts/Infected/infected.gd) | [test_roce_esquinas.gd](file:///c:/Users/HERICK/Desktop/PROJECT-FROST/juego-zombies-2d/Tests/test_roce_esquinas.gd) | [test_roce_esquinas.tscn](file:///c:/Users/HERICK/Desktop/PROJECT-FROST/juego-zombies-2d/Tests/test_roce_esquinas.tscn)
+* **Verificación** (`Tests/test_roce_esquinas.tscn`, que queda como guardia permanente: 3 fases × 5 semillas × 90 s):
+  - **Antes: 255 roces, 221 de más de 0,5 s, el más largo de 55,6 s.**
+  - **Después: 2 roces de 0,30 y 0,33 s** (un Alteración empujado por un compañero, sin tocar muro), **ninguno de más de 0,5 s**. PASS.
+  - Regresión: salud 31/31, nombres 7/7, integración RT-06 29/29, RT-09 14/14, RT-04 16/16 (semillas 20261202, 1, 5 y 7), arranque de navegación 13/13, RT-16 29/29, RT-02 4/4, Alteración investiga 12/12 (semillas 20261206, 3 y 7), RT-10 10/10.
+  - **Pendiente:** que el desarrollador lo vea en el teléfono, en el pasillo norte y en las esquinas del bloque interior.
+
+---
+
 ## Convenciones de Arquitectura
 
 1. **Estructura de Carpetas:**
@@ -768,7 +822,7 @@ Registro de decisiones de diseño, soluciones a problemas técnicos y convencion
    * **Una prueba que toque al Player, al joystick o a cualquier autoload se ejecuta como escena** (`godot --headless res://Tests/<x>.tscn`), nunca con `-s`: en ese modo los autoloads no existen y `player.gd` no compila (`Identifier not found: InputManager`). No se añade `class_name InputManager` para esquivarlo: chocaría con el nombre del autoload.
    * **Se valida la pregunta correcta.** «¿La ruta es correcta?» y «¿el cuerpo puede recorrerla?» son distintas, y medir sólo la primera dejó un fallo escondido durante semanas.
    * Una prueba tiene que **poder fallar**, y **no puede depender del estado que le dejó la anterior**. Las dos trampas ya han mordido: una recorría una lista vacía, y otra daba verde porque el infectado venía en el estado adecuado por casualidad.
-   * El código de producción **no conserva andamiaje de depuración**. Lo que haga falta para mirar se añade mientras se mide y se retira después.
+   * El código de producción **no conserva andamiaje de depuración**. Lo que haga falta para mirar se añade mientras se mide y se retira después. **Excepción vigente:** el dibujo del cono de visión de `infected.gd`, hasta que el sprite del infectado muestre su dirección (decisión del 2026-12-06).
 
 ---
 
@@ -787,14 +841,23 @@ Registro de decisiones de diseño, soluciones a problemas técnicos y convencion
 - [x] **3.1b completo:** los dos rayos laterales, construidos y verificados, con `silueta_factor` en 0 hasta que llegue 3.3.
 - [x] **El Player pasa a círculo de radio 26.** Su silueta deja de depender de por dónde se le mire, y el pasillo norte pasa de 8 px de margen a 44.
 - [x] **3.2 completa:** la mirada con giro limitado y el cono de 120° con su alcance corto de 64 px. Rodearlo por detrás ya te salva.
-- [x] **El proyecto queda limpio:** `Tests/` retirada y el andamiaje de depuración fuera del código. `juego-zombies-2d/` son `Assets`, `Scenes`, `Scripts` y `project.godot`.
+- [x] **El proyecto queda limpio:** `Tests/` retirada y el andamiaje de depuración fuera del código. `juego-zombies-2d/` son `Assets`, `Scenes`, `Scripts` y `project.godot`. *(Superado: desde dic 2026 `Tests/` se versiona, y el dibujo del cono se conserva por decisión del 2026-12-06.)*
 - [x] **3.3 completo — detección por movimiento:** quedarse quieto pasa a ser una defensa. Se subió `silueta_factor` a 1.0, por lo que asomarse a medias te expone. El sigilo básico está operativo.
 - [x] **3.4 completo — el medidor de agitación** y la cuarta conducta, Alerta. Soluciona la oscilación en el borde del cono y establece el motor de las transiciones.
 - [ ] **Al reescribir una verificación, recordar que puede haber envejecido.** Encender el cono invalidó cuatro comprobaciones correctas del día anterior: los supuestos de una prueba caducan cuando cambia el diseño.
 - [ ] **Versionar el roadmap y el blueprint en `docs/`.** El código los cita como autoridad —«paso 3 del blueprint», «Bloque 2 del roadmap»— pero sólo existen publicados, no en el repositorio: no hay forma de saber qué decían cuando se escribió cada commit.
-- [ ] **Nunca ejecutado en un teléfono.** Casi cuatro meses construyendo para Android sin un solo arranque en Android, sin `export_presets.cfg`, sin orientación ni modo de estiramiento. Es el mayor riesgo abierto del proyecto.
+- [x] **Ejecutado en un teléfono** (antes: «Nunca ejecutado en un teléfono», el mayor riesgo abierto del proyecto). El juego ya está instalado en el teléfono del desarrollador (2026-12-06), con `export_presets.cfg` y el escalado `canvas_items` + `expand` (RT-10).
 - [x] **Completado (4.3):** `CameraController` resuelve su objetivo de forma dinámica y protegida con `is_instance_valid()`, búsqueda por grupo `player` y método `set_target()`. Soporta destrucción y reaparición continua sin errores de instancia liberada.
 - [x] **5.1 completo — perfiles de fase en Resource:** clase `InfectedProfile`, recursos `.tres` para Alteración, Hostilidad y Adaptación, e integración desacoplada en `infected.gd` y `infected.tscn`. Parámetros de combate (`damage_amount`, `attack_cooldown`) incluidos en los perfiles.
 - [x] **5.2 completo — techos de conducta:** control de escalada de estados por fase. Alteración topa en Alerta (no persigue ni busca); Hostilidad y Adaptación conservan el ciclo completo de 4 estados.
 - [x] **5.3 completo — asignación de perfiles al nacer:** inyección de recursos `InfectedProfile` desde `world.gd` a cada instancia de infectado vía `set_profile()`, resolución por metadatos en marcadores de spawn y coexistencia simultánea de fases en el mapa.
 - [x] **5.4 completo — tabla de aparición por capítulo:** clases `SpawnTable` y `SpawnTableEntry`, recurso `tabla_default.tres` con selección ponderada por pesos, integración en `world.gd` con soporte de overrides y fallback defensivo.
+- [x] **Informe Red Team del 2026-12-02 resuelto** (commits «Red Team batch» parte 1 y parte 2): RT-01, 02, 04, 05, 06, 09, 10, 12, 13, 14, 15, 16 y 17, FIX-NAV-01 y el roce con esquinas. RT-03 y RT-07 son decisiones de diseño; RT-11 era falso. Sólo queda abierto RT-08 (futuro). Cada uno tiene su prueba en `Tests/`.
+- [x] **Reaparición preparada para checkpoints:** `_punto_de_reaparicion()` y `activar_checkpoint()` en `world.gd`, y `Player.proteger()` reutilizable.
+- [ ] **Revisión del Red Team del lote 2:** FIX-NAV-01, RT-16 (protección al reaparecer), RT-02 («sólo golpea quien te ha notado»), Alteración olvida al investigar y el roce con esquinas. Resumen para entregar en `docs/red-team/entrega_fix_2026-12-06.md`.
+- [ ] **Tarea 5.5 — probar y medir en el teléfono:** escalado y joystick (también al bajar la barra de notificaciones), esquinas del pasillo norte y del bloque interior, rendición y calma de los infectados, reaparición sin bucle, y que el APK no lleve `Tests/`.
+- [ ] **Rendimiento con muchos infectados (riesgo L-1 del Red Team):** cada infectado consulta dos grupos por fotograma y la separación crece con el cuadrado de cuántos hay. Medir en el teléfono con ~20 infectados contra el presupuesto de 16,6 ms por fotograma antes de optimizar nada.
+- [ ] **Señal visual de la protección al reaparecer** (p. ej. parpadeo del sprite): hoy los 3 s de protección no se perciben. Con el arte.
+- [ ] **Retirar el dibujo del cono** (`mostrar_vision`, `_draw()`) cuando el sprite del infectado muestre hacia dónde mira.
+- [ ] **Checkpoints del Capítulo 1:** cada uno llama a `World.activar_checkpoint()`. El criterio para elegir dónde reaparecer, si hace falta uno más listo, se escribe sólo en `_punto_de_reaparicion()`.
+- [ ] **RT-08 — rodeos al merodear:** con el mapa del Capítulo 1, descartar destinos cuya ruta sea mucho más larga que la distancia en línea recta.

@@ -9,7 +9,7 @@ extends CharacterBody2D
 
 ## Las cuatro conductas. Sólo una está activa a la vez.
 ## Rutina      — no sabe nada de ti. Sin rutas de patrulla, merodea cerca de donde está.
-## Alerta      — agitado sin verte. Camina al último sitio donde te vio; sin memoria, merodea nervioso.
+## Alerta      — agitado sin verte. Camina al último sitio donde te vio y, al llegar, lo olvida y merodea nervioso.
 ## Persecución — te tiene detectado y va hacia ti.
 ## Búsqueda    — te perdió. Corre a la última posición conocida y registra la zona hasta rendirse.
 enum Estado { RUTINA, ALERTA, PERSECUCION, BUSQUEDA }
@@ -71,6 +71,9 @@ var max_estado: int = Estado.PERSECUCION
 # --- Parámetros estructurales y de depuración (locales a la instancia) ---
 
 ## Dibuja el cono, el alcance corto y la mirada. Sólo para depurar.
+## Excepción a la regla de no conservar andamiaje (decisión del 2026-12-06): el
+## sprite es un círculo negro y no dice hacia dónde mira. Se retira cuando el
+## arte del infectado muestre la dirección (cabeza, ojos).
 @export var mostrar_vision: bool = false
 
 ## Qué capas cortan la línea de visión. Sólo el Mundo (capa 1).
@@ -109,6 +112,15 @@ var max_estado: int = Estado.PERSECUCION
 ## Cuántas veces prueba a encontrar un sitio válido al merodear antes de
 ## rendirse y quedarse quieto ese ciclo. Un tope, no un bucle abierto.
 const INTENTOS_MERODEO: int = 8
+
+## A qué distancia da por alcanzado cada punto intermedio de la ruta y gira
+## hacia el siguiente, en píxeles. El valor por defecto del agente (20) le hacía
+## girar demasiado pronto y recortar las esquinas, pero la malla sólo deja 2 px
+## de holgura contra el muro (26 de encogido − 24 de cuerpo): chocaba y, ya
+## pegado, se saltaba el punto de la esquina y empujaba la pared hacia el
+## destino. Medido: 255 roces en 5 partidas con 20, ninguno largo con 8.
+## Más bajo deja poco margen a Adaptación, que recorre 4,7 px por fotograma.
+const DISTANCIA_PUNTO_RUTA: float = 8.0
 
 ## Por debajo de esta distancia no se actualiza la mirada: la dirección a un
 ## punto que tienes casi debajo es ruido, no una intención.
@@ -254,6 +266,10 @@ func _ready() -> void:
 	#
 	# Sólo afecta a la búsqueda: la persecución ignora la llegada a propósito.
 	_agent.target_desired_distance = separation_radius * 1.25
+
+	# Los puntos intermedios, en cambio, se alcanzan casi encima: así dobla las
+	# esquinas en vez de recortarlas contra el muro (ver DISTANCIA_PUNTO_RUTA).
+	_agent.path_desired_distance = DISTANCIA_PUNTO_RUTA
 
 	if _attack_area != null:
 		_attack_area.body_entered.connect(_on_attack_area_body_entered)
@@ -550,6 +566,13 @@ func _conducta_alerta(delta: float) -> void:
 	_destino = _ultima_posicion_conocida
 	_tiene_destino = true
 
+	# Llegó a investigar y no estás (decisión 3-B del desarrollador): olvida el
+	# sitio y desde el fotograma siguiente deambula nervioso hasta calmarse, en
+	# vez de quedarse plantado mirando a un punto fijo hasta que se le pase. De
+	# paso la memoria no sobrevive a la investigación (RT-05).
+	if _llego_a(_ultima_posicion_conocida):
+		_tiene_memoria = false
+
 
 ## Merodear: elegir un sitio cerca, pararse a encararlo, ir, y repetir.
 ##
@@ -815,11 +838,11 @@ func _procesar_ataque(delta: float) -> void:
 		_attack_timer = 0.0
 		return
 
-	# Protegido: lo tiene encima pero no le pega. El temporizador se queda listo,
-	# así que el primer golpe llega en cuanto acaba la protección y no un
-	# cooldown después. Sin esto, quien ya estuviera encima no le pegaría nunca:
-	# body_entered sólo se dispara al entrar.
-	if _esta_protegido(_target_in_range):
+	# Lo tiene encima pero no puede golpearle (no le ha notado, o está
+	# protegido). El temporizador se queda listo, así que el primer golpe llega
+	# en cuanto puede y no un cooldown después. Sin esto, quien ya estuviera
+	# encima no le pegaría nunca: body_entered sólo se dispara al entrar.
+	if not _puede_golpear(_target_in_range):
 		_attack_timer = 0.0
 		return
 
@@ -833,6 +856,14 @@ func _procesar_ataque(delta: float) -> void:
 ## le ataca. Se pregunta al Player en vez de leerle el estado por dentro.
 func _esta_protegido(jugador: Node) -> bool:
 	return jugador.has_method("is_protected") and jugador.is_protected()
+
+
+## Sólo golpea quien te ha notado (RT-02, decisión 2-B del desarrollador): tiene
+## que estar en Alerta o más. Detectarte ya lo pone ahí en el mismo fotograma,
+## así que «haberte detectado» queda incluido. Pasar a su espalda sin que te
+## note no te hace daño, en ninguna fase. Y nunca a un Player protegido (RT-16).
+func _puede_golpear(jugador: Node) -> bool:
+	return _estado != Estado.RUTINA and not _esta_protegido(jugador)
 
 
 func _aplicar_dano_al_objetivo() -> void:
@@ -852,7 +883,7 @@ func _on_attack_area_body_entered(body: Node2D) -> void:
 		return
 
 	_target_in_range = body
-	if _esta_protegido(body):
+	if not _puede_golpear(body):
 		_attack_timer = 0.0
 		return
 	_attack_timer = attack_cooldown
