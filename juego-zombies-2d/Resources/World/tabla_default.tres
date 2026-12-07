@@ -1,7 +1,7 @@
-[gd_resource type="Resource" script_class="SpawnTable" load_steps=9 format=3]
+[gd_resource type="Resource" script_class="SpawnTable" format=3 uid="uid://ggl35hesewnd"]
 
-[ext_resource type="Script" path="res://Scripts/World/spawn_table.gd" id="1_table"]
-[ext_resource type="Script" path="res://Scripts/World/spawn_table_entry.gd" id="2_entry"]
+[ext_resource type="Script" uid="uid://dkewnlbpmpr45" path="res://Scripts/World/spawn_table.gd" id="1_table"]
+[ext_resource type="Script" uid="uid://dk7n31k0xggfj" path="res://Scripts/World/spawn_table_entry.gd" id="2_entry"]
 [ext_resource type="Resource" path="res://Resources/Infected/perfil_alteracion.tres" id="3_alteracion"]
 [ext_resource type="Resource" path="res://Resources/Infected/perfil_hostilidad.tres" id="4_hostilidad"]
 [ext_resource type="Resource" path="res://Resources/Infected/perfil_adaptacion.tres" id="5_adaptacion"]
@@ -23,4 +23,4 @@ weight = 2.0
 
 [resource]
 script = ExtResource("1_table")
-entries = [SubResource("Resource_entry_alteracion"), SubResource("Resource_entry_hostilidad"), SubResource("Resource_entry_adaptacion")]
+entries = Array[ExtResource("2_entry")]([SubResource("Resource_entry_alteracion"), SubResource("Resource_entry_hostilidad"), SubResource("Resource_entry_adaptacion")])

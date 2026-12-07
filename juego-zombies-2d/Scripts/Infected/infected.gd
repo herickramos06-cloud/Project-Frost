@@ -4,13 +4,14 @@ extends CharacterBody2D
 ##
 ## Ve dentro de un cono hacia donde mira, más un alcance corto en redondo para
 ## lo que tiene encima, y un muro entre los dos lo ciega. Sin nada que perseguir
-## merodea: elige un sitio cerca, se para a encararlo y va. Lo que todavía no
-## distingue es si te mueves: quedarse quieto no salva. Eso llega más adelante.
+## merodea: elige un sitio cerca, se para a encararlo y va. Fuera del alcance
+## corto sólo te ve si te mueves: quedarse quieto es una defensa (tarea 3.3).
 
-## Las tres conductas. Sólo una está activa a la vez.
-## Rutina      — no sabe nada de ti. Sin rutas de patrulla, se queda donde está.
+## Las cuatro conductas. Sólo una está activa a la vez.
+## Rutina      — no sabe nada de ti. Sin rutas de patrulla, merodea cerca de donde está.
+## Alerta      — agitado sin verte. Camina al último sitio donde te vio; sin memoria, merodea nervioso.
 ## Persecución — te tiene detectado y va hacia ti.
-## Búsqueda    — te perdió. Acude a la última posición conocida y no te encuentra.
+## Búsqueda    — te perdió. Corre a la última posición conocida y registra la zona hasta rendirse.
 enum Estado { RUTINA, ALERTA, PERSECUCION, BUSQUEDA }
 
 ## Perfil de fase que gobierna los parámetros biológicos y de comportamiento.
@@ -73,7 +74,7 @@ var max_estado: int = Estado.PERSECUCION
 @export var mostrar_vision: bool = false
 
 ## Qué capas cortan la línea de visión. Sólo el Mundo (capa 1).
-## Player (capa 2) e Infectados (capa 4) se dejan fuera a propósito: si el rayo
+## Player (capa 2) e Infectados (capa 3) se dejan fuera a propósito: si el rayo
 ## chocase con ellos, el infectado se cegaría contra el propio jugador al que
 ## apunta, y uno plantado delante de otro le taparía la vista al de atrás.
 @export_flags_2d_physics var vision_mask: int = 1
@@ -85,10 +86,11 @@ var max_estado: int = Estado.PERSECUCION
 ## lo vean. Es un factor y no una medida en píxeles para no copiar aquí el ancho
 ## del Player, que es suyo y puede cambiar.
 ##
-## Arranca en 0 a propósito. Con un solo rayo puedes asomarte sin que te vean,
-## pero por una frontera invisible —tu centro— que no puedes ver ni aprender ni
-## apuntar: es suerte, no habilidad. Esa fantasía la dará 3.3, cuando quedarse
-## quieto sea una defensa de verdad. Ahí se sube a 1.
+## Está en 1 desde la tarea 3.3. Con un solo rayo (0) podías asomarte sin que te
+## vieran, pero por una frontera invisible —tu centro— que no puedes ver ni
+## aprender ni apuntar: suerte, no habilidad. Con los tres rayos asomar un
+## hombro te expone, y la defensa de verdad es la que sí se aprende: quedarse
+## quieto. Se dejó en 0 mientras 3.3 no existía para no castigar sin alternativa.
 @export_range(0.0, 1.0, 0.05) var silueta_factor: float = 1.0
 
 ## Cada cuántos segundos se vuelve a entregar el destino al agente.
@@ -108,12 +110,12 @@ var max_estado: int = Estado.PERSECUCION
 ## rendirse y quedarse quieto ese ciclo. Un tope, no un bucle abierto.
 const INTENTOS_MERODEO: int = 8
 
-## Sólo para el dibujo de depuración: de dónde sale la V y con cuántos tramos se
-## traza el arco.
 ## Por debajo de esta distancia no se actualiza la mirada: la dirección a un
 ## punto que tienes casi debajo es ruido, no una intención.
 const MIRADA_MINIMA: float = 30.0
 
+## Sólo para el dibujo de depuración: de dónde sale la V y con cuántos tramos se
+## traza el arco.
 const RADIO_CUERPO: float = 24.0
 const TRAMOS_CONO: int = 48
 
@@ -133,7 +135,8 @@ const PLAYER_GROUP: StringName = &"player"
 @onready var _agent: NavigationAgent2D = $NavigationAgent2D
 @onready var _attack_area: Area2D = get_node_or_null("AttackArea")
 
-# El destino sólo se entrega al agente una vez que el mapa está sincronizado.
+# El destino sólo se entrega al agente una vez que el mapa está sincronizado y
+# la malla ya está dentro (ver _try_start_navigation).
 var _navigation_started: bool = false
 
 # Cuenta atrás hasta el siguiente recálculo. Arranca con un desfase propio
@@ -421,6 +424,10 @@ func _jugador() -> Node2D:
 	var nodos: Array = get_tree().get_nodes_in_group(PLAYER_GROUP)
 	if nodos.is_empty():
 		return null
+	# Recién reaparecido y protegido (RT-16): para la percepción no existe. Los
+	# que lo mataron lo pierden de vista y se dispersan buscándolo.
+	if _esta_protegido(nodos[0]):
+		return null
 	return nodos[0] as Node2D
 
 
@@ -514,9 +521,11 @@ func _evaluar_transiciones(detectado: bool) -> void:
 		Estado.BUSQUEDA:
 			if detectado or agitacion >= 1.0:
 				cambiar_estado(Estado.PERSECUCION)
-			# Nota: Si el temporizador de BUSQUEDA finaliza, el estado pasará a 
-			# RUTINA en _conducta_busqueda(). Si hay agitación restante, RUTINA
-			# lo pasará a ALERTA en el siguiente frame.
+			# Si se agota el tiempo de búsqueda, _conducta_busqueda() olvida el punto
+			# recordado y pasa a RUTINA. Con agitación restante, RUTINA lo pasa a
+			# ALERTA en el fotograma siguiente y, como ya no sabe dónde te vio,
+			# Alerta deambula nervioso hasta que el medidor se vacía. Es a propósito:
+			# es la fase en la que se le ve calmarse después de rendirse.
 
 
 # --- Conductas ---------------------------------------------------------------
@@ -641,6 +650,11 @@ func _conducta_busqueda(delta: float) -> void:
 	# Y de paso, los segundos que el GDD asigna a cada fase no gobernarían nada.
 	_search_countdown -= delta
 	if _search_countdown <= 0.0:
+		# Al rendirse olvida dónde te vio. La agitación que le queda lo devolverá
+		# a Alerta, y Alerta con memoria camina al punto recordado y se planta
+		# allí, inmóvil, hasta calmarse (RT-04). Sin memoria, esa agitación se
+		# gasta deambulando nervioso: se le ve calmarse en vez de congelarse.
+		_tiene_memoria = false
 		cambiar_estado(Estado.RUTINA)
 		return
 
@@ -734,7 +748,16 @@ func _try_start_navigation() -> void:
 	# Contar fotogramas sería frágil: el número cambia según el contexto y el
 	# dispositivo. map_get_iteration_id() vale 0 hasta la primera sincronización,
 	# así que preguntamos al servidor en lugar de adivinar.
-	if NavigationServer2D.map_get_iteration_id(_agent.get_navigation_map()) == 0:
+	var mapa: RID = _agent.get_navigation_map()
+	if NavigationServer2D.map_get_iteration_id(mapa) == 0:
+		return
+
+	# Sincronizado no significa que ya tenga suelo. En Godot 4.6 la malla entra
+	# en el mapa de forma asíncrona: la primera iteración puede llegar vacía, y
+	# entonces map_get_closest_point() devuelve (0,0) y el primer merodeo lo toma
+	# como destino (los tres infectados iban a la esquina al arrancar). Hasta que
+	# algún polígono del mapa sea dueño del punto más cercano, no hay malla.
+	if not NavigationServer2D.map_get_closest_point_owner(mapa, global_position).is_valid():
 		return
 
 	# Desfase inicial aleatorio dentro del propio intervalo: reparte a los
@@ -792,10 +815,24 @@ func _procesar_ataque(delta: float) -> void:
 		_attack_timer = 0.0
 		return
 
+	# Protegido: lo tiene encima pero no le pega. El temporizador se queda listo,
+	# así que el primer golpe llega en cuanto acaba la protección y no un
+	# cooldown después. Sin esto, quien ya estuviera encima no le pegaría nunca:
+	# body_entered sólo se dispara al entrar.
+	if _esta_protegido(_target_in_range):
+		_attack_timer = 0.0
+		return
+
 	_attack_timer -= delta
 	if _attack_timer <= 0.0:
 		_attack_timer = attack_cooldown
 		_aplicar_dano_al_objetivo()
+
+
+## Si el Player está protegido tras reaparecer (RT-16): ni se le percibe ni se
+## le ataca. Se pregunta al Player en vez de leerle el estado por dentro.
+func _esta_protegido(jugador: Node) -> bool:
+	return jugador.has_method("is_protected") and jugador.is_protected()
 
 
 func _aplicar_dano_al_objetivo() -> void:
@@ -815,6 +852,9 @@ func _on_attack_area_body_entered(body: Node2D) -> void:
 		return
 
 	_target_in_range = body
+	if _esta_protegido(body):
+		_attack_timer = 0.0
+		return
 	_attack_timer = attack_cooldown
 	_aplicar_dano_al_objetivo()
 

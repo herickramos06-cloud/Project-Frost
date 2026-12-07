@@ -61,15 +61,18 @@ func _physics_process(_delta: float) -> void:
 ## Si el objetivo corresponde a una instancia de Player (posee la señal player_died),
 ## además debe permanecer dentro del grupo oficial "player". Al morir, player.gd se retira del grupo
 ## inmediatamente en su _on_died(), invalidando el seguimiento antes de su queue_free().
-func _is_target_valid(target: Node2D) -> bool:
+func _is_target_valid(target: Variant) -> bool:
 	if not is_instance_valid(target):
 		return false
-	if not target.is_inside_tree():
+	if not (target is Node2D):
 		return false
-	if target.is_queued_for_deletion():
+	var nodo := target as Node2D
+	if not nodo.is_inside_tree():
 		return false
-	if target.has_signal(&"player_died"):
-		return target.is_in_group(PLAYER_GROUP)
+	if nodo.is_queued_for_deletion():
+		return false
+	if nodo.has_signal(&"player_died"):
+		return nodo.is_in_group(PLAYER_GROUP)
 	return true
 
 

@@ -17,6 +17,9 @@ const GROUP: StringName = &"player"
 @onready var _colision: CollisionShape2D = $CollisionShape2D
 @onready var _health: Node = $HealthComponent
 
+# Segundos que le quedan de protección (ver proteger()). En 0, desprotegido.
+var _proteccion_restante: float = 0.0
+
 
 func _ready() -> void:
 	add_to_group(GROUP)
@@ -31,7 +34,10 @@ func _ready() -> void:
 	_health.died.connect(_on_died)
 
 
-func _physics_process(_delta: float) -> void:
+func _physics_process(delta: float) -> void:
+	if _proteccion_restante > 0.0:
+		_proteccion_restante = maxf(_proteccion_restante - delta, 0.0)
+
 	# Lee el vector unificado de movimiento a través del InputManager global
 	var direction := InputManager.get_move_direction()
 
@@ -59,6 +65,26 @@ func media_silueta() -> float:
 ## fuentes de daño (trampas, frío), todas pasan por el mismo sitio.
 func receive_damage(amount: float) -> void:
 	_health.take_damage(amount)
+
+
+## Protege al jugador durante `segundos`: no recibe daño y los infectados no lo
+## perciben ni le atacan. Es lo que hace World al reaparecer (RT-16) y lo que
+## usarán los checkpoints de los capítulos.
+##
+## Protegerlo no lo saca del grupo: la cámara y todo lo que lo localiza por
+## grupo lo sigue encontrando. Son los infectados los que preguntan
+## is_protected() y deciden ignorarlo.
+func proteger(segundos: float) -> void:
+	if not is_finite(segundos) or segundos <= 0.0:
+		push_warning("Player: proteger() rechazó segundos = %s (debe ser un float positivo finito)." % str(segundos))
+		return
+	_health.grant_invulnerability(segundos)
+	_proteccion_restante = maxf(_proteccion_restante, segundos)
+
+
+## Si está protegido ahora mismo (ver proteger()).
+func is_protected() -> bool:
+	return _proteccion_restante > 0.0
 
 
 ## El HealthComponent avisa de que la salud llegó a cero.

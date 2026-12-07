@@ -539,6 +539,187 @@ Registro de decisiones de diseño, soluciones a problemas técnicos y convencion
 
 ---
 
+### Limpieza de artefactos de exportación
+* **Acción:** Eliminados archivos binarios locales de compilación Android (`JUEGO_ZOMBIES_2D.apk` y `.idsig`) y restablecido [export_presets.cfg](file:///c:/Users/HERICK/Desktop/PROJECT-FROST/juego-zombies-2d/export_presets.cfg) a su estado limpio original sin ruta asignada.
+
+---
+
+## 2026-12-02
+
+### Red Team · FROST-RT-01 y RT-06 (salud blindada y respawn sin colisión de nombres)
+* **Sistema:** Player / Salud / World / Respawn / Cámara
+* **Origen:** informe Red Team (`docs/red-team/informe_red_team_2026-12-02.md`), tarea H-1. Corrige dos hallazgos del informe heredado.
+* **RT-01 — `HealthComponent` aceptaba daño inválido:**
+  1. `take_damage()` rechaza `amount` negativo, cero y no finito (`NaN`, `±INF`) con `push_warning` y devuelve `false`. La salud se acota con `clampf(_, 0.0, max_health)`, no sólo por abajo.
+  2. `max_health` e `invulnerability_duration` pasan a tener `set()` que rechaza valores inválidos (≤ 0 / < 0 / no finitos) y conserva el valor anterior o el por defecto. `_ready()` y `reset()` los sanean también por si llegaron antes del setter.
+  3. `reset()` pone a cero `_invulnerability_timer`, que antes podía arrastrar invulnerabilidad de la vida anterior.
+* **RT-06 — el Player reaparecía como `Player2`, `Player3`…:** `queue_free()` no saca el nodo del árbol hasta fin de fotograma, así que el `_spawn_player()` diferido encontraba el nombre `Player` ocupado y Godot renombraba al nuevo; el `NodePath` de `CameraController` (`../World/Player`) dejaba de resolver.
+  1. `world.gd` declara `PLAYER_NODE_NAME = &"Player"`, hace `remove_child()` síncrono del jugador residual antes de instanciar y fuerza `player.name` antes del `add_child()`.
+  2. Guardia `_respawn_pending` contra respawns apilados por varias señales de muerte.
+  3. `_on_player_died()` deja de recibir la instancia muerta por `bind`: el residual se localiza por nombre en el propio `_spawn_player()`.
+  4. `camera_controller.gd`: `_is_target_valid()` acepta `Variant` y comprueba `is Node2D` antes de usar el objetivo, para no fallar con una referencia liberada tipada.
+* **Decisiones de diseño registradas** (para que ningún agente vuelva a reportarlas):
+  - **RT-03 · La vista es instantánea.** Si te ve moviéndote, te persigue; no hay tiempo de sospecha por vista. Alteración ya hace de «fase que sólo sospecha» (`max_estado = 1`). La subida gradual del blueprint llegará con los estímulos de ruido, sin tocar la vista. *Diverge del blueprint a propósito.* Se revisará sólo si las pruebas en el teléfono (5.5) dan detecciones que se sientan injustas.
+  - **RT-07 · El barrido de cámara al reaparecer se queda** (provisional). Se reserva como estética para futuros efectos de muerte y UI. No implementar `set_target(..., true)` ni `reset_smoothing()` en el respawn.
+* **Archivos:** [health_component.gd](file:///c:/Users/HERICK/Desktop/PROJECT-FROST/juego-zombies-2d/Scripts/Player/health_component.gd) | [world.gd](file:///c:/Users/HERICK/Desktop/PROJECT-FROST/juego-zombies-2d/Scripts/World/world.gd) | [camera_controller.gd](file:///c:/Users/HERICK/Desktop/PROJECT-FROST/juego-zombies-2d/Scripts/Player/camera_controller.gd) | [tabla_default.tres](file:///c:/Users/HERICK/Desktop/PROJECT-FROST/juego-zombies-2d/Resources/World/tabla_default.tres) (sólo `uid` añadidos por el editor)
+* **Verificación** (Godot 4.6.2 headless, 2026-12-02):
+  - `Tests/test_health_component_hardening.gd` (`-s`): **27 PASS, 0 FAIL**.
+  - `Tests/test_rt06_respawn_names.gd` (`-s`): **7 PASS, 0 FAIL**.
+  - `Tests/test_rt06_integration.tscn` sobre `main.tscn` real: **29 PASS, 0 FAIL** — 5 respawns consecutivos, siempre `World/Player`, 1 nodo en el grupo `player`, cámara reasignada y la instancia anterior liberada.
+
+---
+
+### Red Team · FROST-RT-17 (comentarios de `infected.gd` que ya no decían la verdad)
+* **Sistema:** Infectados / Documentación en código
+* **Origen:** informe Red Team 2026-12-02. Sólo comentarios: ni una línea de lógica cambia.
+* **Corregido:**
+  1. Cabecera: decía que el infectado aún no distinguía si te mueves. Desde la 3.3 quedarse quieto fuera del alcance corto es una defensa.
+  2. Lista de conductas: eran «tres» y faltaba **Alerta**; además Rutina «se queda donde está» cuando en realidad merodea. Ahora describe las cuatro.
+  3. `vision_mask`: los infectados están en la **capa 3**, no en la 4 (`collision_layer = 4` es la máscara de bits de la capa 3).
+  4. `silueta_factor`: decía «arranca en 0 a propósito» cuando vale 1.0 desde la 3.3. El comentario cuenta ahora por qué estuvo en 0 y por qué está en 1.
+  5. El comentario del dibujo de depuración (`RADIO_CUERPO`, `TRAMOS_CONO`) estaba pegado encima de `MIRADA_MINIMA`, que no tiene nada que ver. Cada constante vuelve a tener su comentario encima.
+* **Pendiente de decisión del desarrollador:** el andamiaje de depuración (`mostrar_vision`, colores y `_draw()` del cono) volvió al código tras retirarse el 18 sep. No se toca hasta que decida si lo conserva mientras calibra en el teléfono (5.5) o lo retira.
+* **Archivos:** [infected.gd](file:///c:/Users/HERICK/Desktop/PROJECT-FROST/juego-zombies-2d/Scripts/Infected/infected.gd)
+* **Verificación:** `Tests/test_rt06_integration.tscn` (carga `main.tscn` con los infectados reales): sigue en **29 PASS, 0 FAIL**, sin errores de análisis del script.
+
+---
+
+### Red Team · FROST-RT-09 (el joystick se quedaba pulsado al perder el foco)
+* **Sistema:** UI / Joystick virtual / Entrada
+* **Origen:** informe Red Team 2026-12-02.
+* **Problema:** si la app pierde el foco o se pausa con el dedo apoyado (barra de notificaciones, bloqueo de pantalla, cambio de app), el `InputEventScreenTouch` de soltar puede no llegar nunca. `_is_pressed` seguía en `true` e `InputManager` conservaba el último vector: el personaje caminaba solo al volver.
+* **Decisión:** `virtual_jostick.gd` implementa `_notification()` y, ante `NOTIFICATION_APPLICATION_FOCUS_OUT`, `NOTIFICATION_APPLICATION_PAUSED` o `NOTIFICATION_WM_WINDOW_FOCUS_OUT`, llama a `_release()` si había un dedo apoyado. `_release()` ya existía y ya limpiaba el vector en `InputManager`, así que no hay lógica nueva de estado: sólo un disparador más para la misma salida. Recuperar el foco **no** suelta nada: si el dedo sigue apoyado al volver, moverse es la intención real del jugador (se descarta la «inercia al morir» del informe anterior).
+* **Archivos:** [virtual_jostick.gd](file:///c:/Users/HERICK/Desktop/PROJECT-FROST/juego-zombies-2d/Scripts/UI/virtual_jostick.gd) | [test_rt09_joystick_focus.gd](file:///c:/Users/HERICK/Desktop/PROJECT-FROST/juego-zombies-2d/Tests/test_rt09_joystick_focus.gd) | [test_rt09_joystick_focus.tscn](file:///c:/Users/HERICK/Desktop/PROJECT-FROST/juego-zombies-2d/Tests/test_rt09_joystick_focus.tscn)
+* **Verificación** (Godot 4.6.2 headless, sobre `main.tscn` real, toque inyectado con `Viewport.push_input()` a 60 px del centro de la base):
+  - **Antes del arreglo: 8 PASS, 6 FAIL.** Tras cada una de las tres notificaciones el joystick seguía activo e `InputManager` devolvía `(0.98, 0.0)`.
+  - **Después: 14 PASS, 0 FAIL.** Las tres notificaciones dejan `is_active() == false` y `Vector2.ZERO`; `APPLICATION_FOCUS_IN` no suelta (caso de control); el evento de soltar que llega tarde es inofensivo y un toque nuevo vuelve a mover.
+  - `Tests/test_rt06_integration.tscn` sigue en **29 PASS, 0 FAIL**.
+  - **Pendiente en dispositivo:** la comprobación en Android (bajar la barra de notificaciones con el dedo en el joystick) depende de tener build (RT-10).
+
+---
+
+### Red Team · FROST-RT-15, RT-12 y RT-13 + mantenimiento H-2 (`Tests/` documentada y fuera del paquete)
+* **Sistema:** Exportación / Pruebas / Documentación
+* **Origen:** informe Red Team 2026-12-02 (`docs/red-team/informe_red_team_2026-12-02.md`, que se versiona en este commit).
+* **RT-15 — `Tests/` se empaquetaba:** `export_presets.cfg` tenía `exclude_filter=""`, así que los guiones de prueba (`extends SceneTree`, con `quit()`) iban dentro del paquete Android. Ahora `exclude_filter="Tests/*"`.
+* **H-2 — `Tests/` documentada:** declarada en `AGENT.md` (§3) y actualizada la convención 8 de este documento, que decía que los guiones «se escriben, se ejecutan y se retiran» y ya no era cierto desde que el desarrollador autorizó versionarlos.
+* **RT-12 — el Player no compila con `-s`:** confirmado (`Identifier not found: InputManager`: el autoload no existe en ese modo). No se toca código de producción; `class_name InputManager` chocaría con el autoload. Queda como regla en AGENT.md y en la convención 8: las pruebas que necesiten autoloads se ejecutan como escena, como ya hacen `test_rt06_integration.tscn` y `test_rt09_joystick_focus.tscn`.
+* **RT-13 — `test_frost_fixes.gd` eliminado** (con permiso del desarrollador). Medido **18/20 con el código correcto**: las lambdas capturan los `int` locales por valor, así que `died_count += 1` incrementaba una copia; hacía `preload` del Player bajo `-s` (RT-12) y comprobaba RT-06 buscando texto en el código fuente, no comportamiento. Toda su cobertura ya está en verde en `test_health_component_hardening.gd` (27/27), `test_rt06_integration.tscn` (29/29) y `test_rt06_respawn_names.gd` (7/7).
+* **Archivos:** [export_presets.cfg](file:///c:/Users/HERICK/Desktop/PROJECT-FROST/juego-zombies-2d/export_presets.cfg) | [AGENT.md](file:///c:/Users/HERICK/Desktop/PROJECT-FROST/AGENT.md) | `Tests/*.gd.uid` (generados por el editor al exportar) | `docs/red-team/informe_red_team_2026-12-02.md`
+* **Verificación** (Godot 4.6.2 headless, `--export-pack Android`, preset real):
+  - Índice del `.pck` leído con el propio motor (`ProjectSettings.load_resource_pack` + `DirAccess` recursivo desde un proyecto vacío).
+  - **Antes:** 75 entradas, **12 de `res://Tests/`** (`.gdc` + `.gd.remap` por guion y `.tscn.remap` por escena).
+  - **Después:** 61 entradas, **0 de `res://Tests/`**. Las 4 menciones textuales que quedan a `res://Tests/*.gd` están dentro de `.godot/uid_cache.bin` (mapa uid→ruta), no son archivos.
+  - Para APK (`export_filter="all_resources"`) se aplica el mismo filtro, pero no se ha podido comprobar con un APK real: falta el build Android (RT-10).
+
+---
+
+### Red Team · FROST-RT-10 (la pantalla no escalaba en el teléfono)
+* **Sistema:** Display / Móvil / UI
+* **Origen:** informe Red Team 2026-12-02. Bloqueaba el lanzamiento y la tarea 5.5.
+* **Problema:** `project.godot` sólo tenía `viewport_width/height = 1280×720`, sin `window/stretch/*`, así que el modo era `disabled`: en un teléfono de 2400×1080 el juego se dibujaba a resolución nativa sin escalar y el joystick (200×200 px) quedaba diminuto.
+* **Decisión:** `window/stretch/mode = "canvas_items"` y `window/stretch/aspect = "expand"`.
+  - **`expand` es decisión del desarrollador:** en el futuro el jugador **no verá todo lo que cabe en la pantalla** —el mapa fuera de su alcance será oscuro, e infectados y eventos no se verán ahí—, así que una pantalla más ancha enseña más mapa oscuro, no más información. Y el juego no está pensado para multijugador online, así que que dos teléfonos vean anchos distintos no desequilibra a nadie. *No reabrir keep/expand.*
+  - La orientación no se toca: sin configurar, Godot ya usa horizontal en Android.
+* **Archivos:** [project.godot](file:///c:/Users/HERICK/Desktop/PROJECT-FROST/juego-zombies-2d/project.godot) | [test_rt10_stretch.gd](file:///c:/Users/HERICK/Desktop/PROJECT-FROST/juego-zombies-2d/Tests/test_rt10_stretch.gd) | [test_rt10_stretch.tscn](file:///c:/Users/HERICK/Desktop/PROJECT-FROST/juego-zombies-2d/Tests/test_rt10_stretch.tscn) | [test_rt09_joystick_focus.gd](file:///c:/Users/HERICK/Desktop/PROJECT-FROST/juego-zombies-2d/Tests/test_rt09_joystick_focus.gd) (ver efecto secundario)
+* **Verificación** (Godot 4.6.2, `main.tscn` real, `Tests/test_rt10_stretch.tscn`):
+  - **Headless no sirve para esto:** su ventana es fija de 64×64 e ignora `--resolution`. Se midió con ventana real. Windows acota la ventana al área de trabajo del monitor (1370×749), así que **2400×1080 no se pudo alcanzar en este PC**; el escalado se comprobó con la proporción que sí se alcanzó.
+  - **Antes:** `--resolution 2400x1080` → ventana 1370×749, rect visible **1370×749** (modo 0): el mundo se dibuja a píxeles nativos. **6 PASS, 4 FAIL.**
+  - **Después:** misma ventana → visible **1316×720** (= 720 · 1370/749); `--resolution 1600x720` → **1370×720**; `--resolution 1280x720` → **1280×720**. En los tres casos el joystick mide 200×200 unidades de diseño, está a 64 px del borde izquierdo y a 64 del inferior visible, y un toque dentro de la base lo activa (vector 0.98). **10 PASS, 0 FAIL** en los tres.
+  - Regresión tras el cambio: hardening 27/27, nombres 7/7, integración RT-06 29/29, RT-09 14/14 (headless y ventana real 1600×720).
+  - **Pendiente en dispositivo:** el teléfono real de 2400×1080 (tarea 5.5), donde por proporción el rect visible debe ser 1600×720.
+* **Efecto secundario corregido:** `test_rt09_joystick_focus.gd` inyectaba el toque con `push_input(ev)` en píxeles de ventana. Con el estiramiento activo el motor transforma esa posición al espacio del viewport y el toque caía fuera de la base (la prueba pasó de 14/14 a 7/14 en headless, ventana 64×64). Ahora usa `push_input(ev, true)`: la posición sale del rect del joystick, que ya está en coordenadas del viewport. En el teléfono esa transformación es justo la que hace que un dedo real caiga donde debe.
+
+---
+
+### Red Team · FROST-RT-04 (el infectado se quedaba congelado después de rendirse)
+* **Sistema:** Infectados / Máquina de estados
+* **Origen:** informe Red Team 2026-12-02.
+* **Problema:** al agotarse `search_duration` el infectado pasaba a Rutina con agitación sobrante (1 − `search_duration` · `agitacion_decaimiento`: 0,36 en Hostilidad, 0,40 en Adaptación). Rutina lo devolvía a Alerta en el fotograma siguiente, y Alerta, que aún recordaba el punto, volvía caminando hasta él y se plantaba allí sin girar la cabeza hasta vaciar el medidor. La persistencia real no la decidía `search_duration`, sino `1 / agitacion_decaimiento`.
+* **Decisión del desarrollador — opción (d), «al rendirse olvida dónde te vio»:** `_conducta_busqueda()` pone `_tiene_memoria = false` antes de pasar a Rutina. La agitación que sobra sigue llevándolo a Alerta, pero Alerta sin memoria ya tenía su conducta: deambular nervioso a `alert_speed` con las pausas a la mitad. Se le ve **calmarse** (4,5 s en Hostilidad, 13,3 s en Adaptación) y después vuelve a Rutina.
+  - Descartada la (a), `agitacion = 0` al rendirse: Búsqueda ya acaba rondando a `wander_speed`, así que pasar directo a Rutina no tiene ningún momento visible de rendición. Se vería «como si nada hubiera pasado».
+  - Descartada la (b), que Alerta merodee siempre: cambiaba Alerta para todas las fases, también para Alteración, que necesita ir al punto para «investigar».
+  - Cada reloj pasa a significar una sola cosa: `search_duration` es cuánto te busca y la agitación, cuánto tarda en calmarse.
+  - Comentarios actualizados en el punto de rendición y en `_evaluar_transiciones()`, que ahora describe el rebote a Alerta como la fase de calma, a propósito.
+* **Archivos:** [infected.gd](file:///c:/Users/HERICK/Desktop/PROJECT-FROST/juego-zombies-2d/Scripts/Infected/infected.gd) | [test_rt04_rendicion.gd](file:///c:/Users/HERICK/Desktop/PROJECT-FROST/juego-zombies-2d/Tests/test_rt04_rendicion.gd) | [test_rt04_rendicion.tscn](file:///c:/Users/HERICK/Desktop/PROJECT-FROST/juego-zombies-2d/Tests/test_rt04_rendicion.tscn)
+* **Verificación** (Godot 4.6.2 headless, `--fixed-fps 60`, `main.tscn` real, un solo infectado, Player fuera del grupo, punto recordado sobre la malla a 150 px, 8 semillas). La prueba mide las paradas **que decide la conducta** (rumbo pedido nulo), no el desplazamiento: así no la confunden los roces con esquinas (observación 3).
+  - **Antes (código original): falla en 8 de 8 semillas.** Adaptación se planta en Alerta **5,4–9,3 s** en 6 semillas y 0,9–1,1 s en las otras 2. Hostilidad no llegó a plantarse en este escenario: sólo se congela si se rinde a menos de unos 375 px del punto (4,5 s × 70 px/s + 60 px de llegada), y aquí la búsqueda acabó a 238–890 px. Con el punto en una esquina sí se midieron 2,75 s.
+  - **Opción (a), aplicada en temporal: falla.** No hay fase de calma: 0 s en Alerta, cuando lo previsto son 4,5 y 13,3 s.
+  - **Después (d): 16/16 en las 8 semillas.** Olvida el punto; se calma en Alerta 4,48 s y 13,33 s (previsto 4,50 y 13,33); la parada más larga en Alerta es de 0,43–0,60 s en Hostilidad y 0,33–0,45 s en Adaptación.
+  - Regresión: hardening 27/27, nombres 7/7, integración RT-06 29/29, RT-09 14/14, RT-10 10/10.
+* **Detalle de la (d) para mirar jugando:** si se calma en mitad de una pausa nerviosa, el cambio a Rutina empieza una pausa entera, así que puede quedarse quieto hasta ~2 s en Hostilidad (medido: 1,57 s = 0,38 s ya parado en Alerta + 1,03 s de pausa de Rutina + 0,12 s hasta recibir la ruta). Coincide con el momento en que «se calma»; la prueba lo admite como máximo.
+* **Observaciones (no corregidas, pendientes de decisión):**
+  1. **Alteración también se planta tras investigar.** Es su conducta de la 5.2 («se pone nervioso, investiga y se va»): camina al punto, se para a 60 px y se queda quieto, sin girar la cabeza (1–2°), hasta calmarse. Medido: 4,02 s si te perdió a 40 px, 3,27 s a 90 px y 2,62 s a 128 px. No entra en RT-04 porque nunca busca.
+  2. **Hallazgo nuevo: al arrancar, los infectados eligen (0, 0) como primer destino de merodeo.** En Godot 4.6 las regiones de navegación se integran al mapa de forma asíncrona (`navigation/world/region_use_async_iterations = true`): la iteración 1 del mapa llega vacía y la malla aparece en la 2. `_try_start_navigation()` sólo espera a `map_get_iteration_id() != 0`, así que en el primer merodeo `map_get_closest_point()` devuelve (0, 0) y los tres infectados de `main.tscn` lo eligieron como destino (medido fotograma a fotograma). Contradice el supuesto de la convención 3. **Corregido el 2026-12-03** por orden del desarrollador (ver la entrada «Arranque de la navegación»).
+  3. **Roces con esquinas.** Trazado en una semilla: al echar a andar tras una pausa, el infectado avanzó a 3–9 px/s durante ~1,8 s rozando geometría antes de despegarse. La conducta pide moverse, así que no es una parada de RT-04: es de navegación.
+  4. **RT-05, en parte.** Hostilidad y Adaptación ya borran la memoria al rendirse. Alteración no la borra nunca; sigue latente para cuando existan estímulos que no sean la vista.
+
+---
+
+## 2026-12-03
+
+### FIX · Arranque de la navegación: el primer merodeo iba a (0, 0)
+* **Sistema:** Infectados / Navegación
+* **Origen:** hallazgo del agente Fix al verificar RT-04 (observación 2 de esa entrada). No estaba en el informe Red Team; el desarrollador ordenó reproducirlo y corregirlo para pasárselo después al Red Team.
+* **Problema:** al arrancar `main.tscn`, los tres infectados elegían (0, 0) como primer destino de merodeo, fuera de la malla y a 520–1235 px de ellos (su `wander_radius` es 180–480 px). Ese destino los mandaba hacia la esquina superior izquierda en lugar de pasear cerca de su spawn.
+* **Causa raíz:** en Godot 4.6 la malla horneada entra en el mapa de forma asíncrona (`navigation/world/region_use_async_iterations = true`). Medido fotograma a fotograma: iteración 0 en los fotogramas 1–2, **iteración 1 con el mapa vacío** en los 3–4 y la malla dentro en el 5. `_try_start_navigation()` sólo esperaba a `map_get_iteration_id() != 0`, así que arrancaba en el fotograma 4 y el primer `_elegir_merodeo()` recibía (0, 0) de `map_get_closest_point()`. Esa (0, 0) está a ≥ `wander_radius · 0,5` del infectado, así que pasaba el filtro de distancia mínima.
+* **Reparación:** `_try_start_navigation()` comprueba además que el mapa tenga suelo: `map_get_closest_point_owner(mapa, global_position).is_valid()`. Con el mapa vacío no hay polígono dueño y el RID es inválido (medido). La comprobación de iteración se mantiene delante, porque consultar antes de la primera sincronización da error. El arranque se retrasa sólo lo que tarde la malla en entrar, sin contar fotogramas. El hilo asíncrono puede tardar más en un teléfono y la comprobación no depende de eso.
+* **Archivos:** [infected.gd](file:///c:/Users/HERICK/Desktop/PROJECT-FROST/juego-zombies-2d/Scripts/Infected/infected.gd) | [test_nav_arranque.gd](file:///c:/Users/HERICK/Desktop/PROJECT-FROST/juego-zombies-2d/Tests/test_nav_arranque.gd) | [test_nav_arranque.tscn](file:///c:/Users/HERICK/Desktop/PROJECT-FROST/juego-zombies-2d/Tests/test_nav_arranque.tscn) | convención 3 de este documento
+* **Verificación** (Godot 4.6.2 headless, `--fixed-fps 60`, `main.tscn` real, `Tests/test_nav_arranque.tscn`):
+  - **Antes: 4 PASS, 9 FAIL en las 8 ejecuciones** (3 semillas y 5 repeticiones). Los 3 infectados arrancan en el fotograma 4 con el mapa en iteración 1 vacía y su primer destino es (0, 0), a 58 px del borde de la malla.
+  - **Después: 13 PASS, 0 FAIL en 8 semillas y 3 repeticiones.** Arrancan cuando la malla ya está dentro; los primeros destinos quedan sobre la malla y a su alcance (p. ej. 163, 330 y 221 px).
+  - Regresión: hardening 27/27, nombres 7/7, integración RT-06 29/29, RT-09 14/14, RT-04 16/16 (semillas 20261202, 1, 5 y 7), RT-10 10/10.
+* **Convención 3 actualizada:** decía que bastaba con esperar a `map_get_iteration_id()`. En Godot 4.6 eso garantiza que el mapa se ha sincronizado, no que ya tenga la malla.
+* **Para el Red Team:** revisar si hay otras consultas al mapa que puedan correr antes de que la malla esté dentro. Hoy sólo las hace `infected.gd` y todas pasan por `_navigation_started`.
+
+---
+
+## 2026-12-04
+
+### Red Team · FROST-RT-16 (bucle de muerte al reaparecer): reproducido y corregido con la opción (b)
+* **Sistema:** World / Respawn / Salud / Infectados
+* **Origen:** informe Red Team 2026-12-02. Regla del informe: primero reproducir. **Reproducido; no se ha corregido nada.**
+* **Procedimiento** (`Tests/test_rt16_respawn.tscn`, Godot 4.6.2 headless, `--fixed-fps 60`, `main.tscn` real, con RT-04 (d) y FIX-NAV-01 aplicados): tres infectados a ~40 px del `PlayerSpawn` (el ataque alcanza a 54 px), el Player muere ahí y se cuentan las muertes en los 5 s siguientes a la primera reaparición. Dos jugadores: uno quieto y otro que huye a toda velocidad (180 px/s) en cuanto aparece.
+* **Medido:**
+  | Infectados | Quieto | Huyendo |
+  |---|---|---|
+  | 3 × Adaptación (30 de daño / 0,8 s, 280 px/s) | **6 muertes**, cada vida dura 0,80 s | **3 muertes** (0,80 · 1,02 · 2,08 s) |
+  | 3 × Hostilidad (20 / 1,0 s, 220 px/s) | **4 muertes**, cada vida dura 1,00 s | **2 muertes** (1,00 · 1,43 s) |
+  | 3 × Alteración (10 / 1,5 s, 110 px/s) | 0 | 0 |
+  | Alteración + Hostilidad + Adaptación | — | **2 muertes** (1,00 · 1,97 s) |
+  - El primer golpe de cada reaparición llega **en el mismo fotograma** en que aparece (0,00 s): nace dentro del `AttackArea`.
+  - Aunque huya, Hostilidad y Adaptación corren más que el Player (220 y 280 frente a 180 px/s) y lo alcanzan en 0,2–0,5 s.
+* **Experimento sin tocar el código del juego** (la prueba activa `_invulnerable` 2 s en cada reaparición, emulando la protección que propone el informe): las muertes en 5 s bajan a 1 en todos los casos, pero **el bucle no se rompe**. El primer golpe pasa a llegar a los 2,4 s (Adaptación) o 3,0 s (Hostilidad) y el Player muere a los 3,2–5,0 s, **también huyendo** (hasta 576–900 px del spawn): lo persiguen pegados durante la protección y golpean en cuanto se acaba.
+* **Experimento (b), también sin tocar el código del juego:** protección = invulnerable **y** fuera del grupo `player` (no te ven ni te atacan), ventana de 10 s.
+  | Caso | 2 s de protección | 3 s de protección |
+  |---|---|---|
+  | Quieto (Adaptación, Hostilidad, Alteración) | **0 muertes** | **0 muertes** |
+  | Huyendo, 3 × Hostilidad / 3 × Alteración | **0 muertes** | **0 muertes** |
+  | Huyendo, 3 × Adaptación | 1 muerte a los 7,6 s | 1 muerte a los 7,6 s |
+  | Huyendo, una de cada fase | 1 muerte a los 8,05 s | **0 muertes** |
+  - Al volver a ser visible, Hostilidad y Adaptación están en Búsqueda a 130–750 px: mientras no te ven se dispersan rondando el sitio donde moriste. Las muertes que quedan ocurren a 7–8 s y a cientos de px del spawn, en una persecución normal (y el jugador simulado corre en línea recta), no en el bucle.
+  - **Lo que la emulación no resuelve y una implementación real sí debe resolver:** (1) sacar al Player del grupo también rompe el seguimiento de `CameraController`, que exige estar en el grupo; (2) si al acabar la protección un infectado ya lo tiene encima, no le pega nunca, porque el ataque sólo arranca en `body_entered` (medido con Alteración a 30 px: 0 golpes).
+* **Conclusión para el desarrollador:** la invulnerabilidad por sí sola sólo retrasa la muerte contra las fases más rápidas que el jugador. Romper el bucle exige además decidir **dónde** o **cuándo** reaparece el jugador respecto a los infectados. Es una decisión de diseño.
+* **Decisión del desarrollador:** opción (b), protección al reaparecer = invulnerable **y** fuera de la percepción y el ataque de los infectados, 3 s. Con una condición: que lo construido prepare el proyecto para un **respawn inteligente** futuro, porque morir cerca del final de una etapa y volver a empezar de cero con infectados al lado sería tedioso.
+* **Implementación:**
+  1. **`HealthComponent.grant_invulnerability(seconds)`** e `is_invulnerable()`: invulnerabilidad pedida desde fuera, no por un golpe. Nunca acorta una que ya dure más; rechaza 0, negativos, NaN e INF; no hace nada si ya está muerto.
+  2. **`Player.proteger(segundos)`** e `is_protected()`: la protección es una capacidad del Player, reutilizable para checkpoints, cinemáticas o al cargar partida. **No saca al Player del grupo `player`** (la emulación sí lo hacía y rompía el seguimiento de `CameraController`): son los infectados los que preguntan `is_protected()`.
+  3. **`infected.gd`, en sus dos únicos puntos de contacto con el Player:** `_jugador()` no devuelve a un Player protegido, así que la percepción lo pierde y los que lo mataron se dispersan buscándolo; el ataque no le pega mientras está protegido, pero deja el temporizador listo, de modo que **quien ya lo tenga encima le pega justo al acabar la protección** (arregla el hueco que dejaba la emulación).
+  4. **`world.gd`, preparado para checkpoints:** `_punto_de_reaparicion()` es el **único sitio que decide dónde reaparece el Player**; hoy devuelve el checkpoint activo, que empieza siendo `PlayerSpawn`. `activar_checkpoint(punto: Marker2D)` es la puerta pública para que los checkpoints de los capítulos lo cambien. Un criterio más listo (p. ej. el checkpoint desbloqueado más alejado de los infectados) se escribe sólo en `_punto_de_reaparicion()`. `respawn_protection_seconds` (3 s, editable en el inspector, 0 la desactiva). La protección se aplica al reaparecer, no al empezar el mundo.
+  5. Fuera de RT-16: `health_component.gd` recupera las líneas en blanco entre funciones que el script de limpieza de H-3 (commit `fb8c2eb`) borró por error.
+* **Archivos:** [health_component.gd](file:///c:/Users/HERICK/Desktop/PROJECT-FROST/juego-zombies-2d/Scripts/Player/health_component.gd) | [player.gd](file:///c:/Users/HERICK/Desktop/PROJECT-FROST/juego-zombies-2d/Scripts/Player/player.gd) | [world.gd](file:///c:/Users/HERICK/Desktop/PROJECT-FROST/juego-zombies-2d/Scripts/World/world.gd) | [infected.gd](file:///c:/Users/HERICK/Desktop/PROJECT-FROST/juego-zombies-2d/Scripts/Infected/infected.gd) | [test_rt16_respawn.gd](file:///c:/Users/HERICK/Desktop/PROJECT-FROST/juego-zombies-2d/Tests/test_rt16_respawn.gd) | [test_rt16_respawn.tscn](file:///c:/Users/HERICK/Desktop/PROJECT-FROST/juego-zombies-2d/Tests/test_rt16_respawn.tscn) | [test_health_component_hardening.gd](file:///c:/Users/HERICK/Desktop/PROJECT-FROST/juego-zombies-2d/Tests/test_health_component_hardening.gd)
+* **Verificación** (Godot 4.6.2 headless, `--fixed-fps 60`, `main.tscn` real):
+  - `Tests/test_rt16_respawn.tscn` con la protección real: **29 PASS, 0 FAIL**. En los 7 casos reaparece protegido, **0 muertes en 5 s** y ningún daño antes de 3 s (el primero llega a los 3,02 y 3,72 s, o no llega). Caso de contacto: un Adaptación pegado al Player durante la protección le pega a los **3,02 s**.
+  - Control `-- --proteccion=0`: vuelve a **9 PASS, 5 FAIL** (6, 3, 4, 2 y 2 muertes): la prueba sigue detectando el bug.
+  - `test_health_component_hardening.gd`: **31/31** (4 casos nuevos de `grant_invulnerability`).
+  - Regresión: nombres 7/7, integración RT-06 29/29, RT-09 14/14, RT-04 16/16, arranque de navegación 13/13, RT-10 10/10.
+* **Pendiente:**
+  - **Señal visual de la protección** (p. ej. parpadeo del sprite): sin ella el jugador no percibe que es intocable. Para cuando llegue el arte.
+  - **Checkpoints reales** en el mapa del Capítulo 1: sólo tienen que llamar a `activar_checkpoint()`.
+  - Probarlo jugando y en el teléfono (5.5).
+
+---
+
 ## Convenciones de Arquitectura
 
 1. **Estructura de Carpetas:**
@@ -554,7 +735,7 @@ Registro de decisiones de diseño, soluciones a problemas técnicos y convencion
    * Colisión y navegación son sistemas independientes en Godot: nada garantiza que coincidan salvo que el mapa se dibuje de forma que coincidan.
    * **La malla de navegación se hornea en ejecución a partir de los tiles, encogida el radio del cuerpo más un margen.** El polígono por tile del TileSet queda apagado: llega hasta el filo del muro, y ahí no cabe un cuerpo. Se conserva pero no se usa, así que editarlo no tiene ningún efecto.
    * **La holgura debe cubrir el semieje MAYOR del cuerpo, no su radio.** El horneado supone un agente circular, así que una cápsula alta en un juego cenital pide su media altura. Por eso los cuerpos que navegan son círculos: en vista desde arriba la forma de colisión es la huella en el suelo, no la silueta del sprite.
-   * **Antes de la primera consulta de ruta hay que esperar a que el mapa esté sincronizado**, comprobando `NavigationServer2D.map_get_iteration_id()`. Nunca contando fotogramas: el número cambia según el contexto y el dispositivo.
+   * **Antes de la primera consulta de ruta hay que esperar a que el mapa esté sincronizado _y_ tenga la malla dentro**: `NavigationServer2D.map_get_iteration_id() != 0` y, además, `map_get_closest_point_owner()` con un RID válido. En Godot 4.6 la malla entra de forma asíncrona y la primera iteración puede llegar vacía; con ella `map_get_closest_point()` devuelve (0, 0) (2026-12-03). Nunca contando fotogramas: el número cambia según el contexto y el dispositivo.
    * El recálculo de ruta va **por temporizador y con desfase propio por entidad**, nunca cada fotograma.
    * **La navegación se valida con un agente que tenga el mismo cuerpo que va a recorrerla.** Un punto sin cuerpo pasa por sitios que no existen, y una ruta correcta no es lo mismo que una ruta recorrible.
 
@@ -583,7 +764,8 @@ Registro de decisiones de diseño, soluciones a problemas técnicos y convencion
 
 8. **Verificación:**
    * Se verifica con guiones headless **contra el mundo real cargado como escena**, nunca contra un arnés que lo instancie dentro de otra cosa: medir así dio 16 fotogramas de sincronización cuando en el juego real son 3.
-   * **Los guiones son temporales: se escriben, se ejecutan y se retiran.** Lo único que sobrevive es el número en este documento, así que cada resultado se anota con su valor medido y nunca con un «funciona».
+   * **Las pruebas se versionan en `Tests/`** (decisión del desarrollador, dic 2026; revierte la retirada del 18 sep). Sólo contiene código de prueba, nada que el juego necesite, y `export_presets.cfg` la excluye del paquete con `exclude_filter="Tests/*"`. Cada resultado se sigue anotando aquí con su valor medido y nunca con un «funciona»: el número en este documento es la autoridad; el guion es la forma de volver a obtenerlo.
+   * **Una prueba que toque al Player, al joystick o a cualquier autoload se ejecuta como escena** (`godot --headless res://Tests/<x>.tscn`), nunca con `-s`: en ese modo los autoloads no existen y `player.gd` no compila (`Identifier not found: InputManager`). No se añade `class_name InputManager` para esquivarlo: chocaría con el nombre del autoload.
    * **Se valida la pregunta correcta.** «¿La ruta es correcta?» y «¿el cuerpo puede recorrerla?» son distintas, y medir sólo la primera dejó un fallo escondido durante semanas.
    * Una prueba tiene que **poder fallar**, y **no puede depender del estado que le dejó la anterior**. Las dos trampas ya han mordido: una recorría una lista vacía, y otra daba verde porque el infectado venía en el estado adecuado por casualidad.
    * El código de producción **no conserva andamiaje de depuración**. Lo que haga falta para mirar se añade mientras se mide y se retira después.

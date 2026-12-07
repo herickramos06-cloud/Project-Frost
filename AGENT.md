@@ -73,6 +73,9 @@ Escenas de Godot.
 juego-zombies-2d/scripts
 Lógica del juego 
 
+juego-zombies-2d/Tests
+Pruebas headless versionadas (autorizado por el desarrollador). Sólo código de prueba: nada que el juego necesite en ejecución. `export_presets.cfg` la excluye del paquete (`exclude_filter="Tests/*"`). Las pruebas que toquen autoloads, al Player o al joystick se ejecutan como escena (`godot --headless res://Tests/<x>.tscn`), nunca con `-s`.
+
 project-frost/src
 Otros utiles, codigo "bruto"
 

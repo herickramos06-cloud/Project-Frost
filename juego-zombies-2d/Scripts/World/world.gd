@@ -10,6 +10,10 @@ extends Node2D
 const PLAYER_SCENE: PackedScene = preload("res://Scenes/Player/player.tscn")
 const INFECTED_SCENE: PackedScene = preload("res://Scenes/Infected/infected.tscn")
 
+## Nombre canónico que siempre llevará el nodo del jugador activo.
+## CameraController y main.tscn dependen de este nombre vía NodePath.
+const PLAYER_NODE_NAME: StringName = &"Player"
+
 @export_group("Perfiles de Infectados")
 ## Perfil de fase Alteración (fase temprana, desorientado).
 @export var perfil_alteracion: InfectedProfile = preload("res://Resources/Infected/perfil_alteracion.tres")
@@ -21,6 +25,13 @@ const INFECTED_SCENE: PackedScene = preload("res://Scenes/Infected/infected.tscn
 @export_group("Generación y Probabilidades")
 ## Tabla de aparición de infectados por probabilidades ponderadas para este nivel/capítulo.
 @export var spawn_table: SpawnTable = preload("res://Resources/World/tabla_default.tres")
+
+@export_group("Reaparición")
+## Segundos que el Player reaparecido no recibe daño y los infectados no lo ven.
+## Rompe el bucle de muerte al reaparecer (RT-16): mientras dura, los que te
+## mataron se dispersan buscándote. 3 s según lo medido (con 2 s aún moría a los
+## 8 s huyendo de una de cada fase). 0 la desactiva.
+@export_range(0.0, 10.0, 0.5) var respawn_protection_seconds: float = 3.0
 
 # Marcador que define dónde aparece el Player al iniciar el mundo.
 # Marker that defines where the Player appears when the world starts.
@@ -34,22 +45,73 @@ const INFECTED_SCENE: PackedScene = preload("res://Scenes/Infected/infected.tscn
 # no se puede comprobar la holgura.
 @onready var _navigation: NavigationRegion2D = get_node_or_null("Navigation") as NavigationRegion2D
 
+## Guardia contra respawns duplicados. Se activa al recibir la señal de muerte
+## y se desactiva al completar el spawn. Impide que varias señales de muerte
+## (o una sola emitida en un frame inoportuno) apilen instancias.
+var _respawn_pending: bool = false
+
+## Dónde reaparece el Player al morir. Hoy siempre es PlayerSpawn; los
+## checkpoints de los capítulos lo cambiarán con activar_checkpoint().
+var _checkpoint_activo: Marker2D
+
 
 func _ready() -> void:
-	_spawn_player()
+	_checkpoint_activo = _player_spawn
+	_spawn_player(false)
 	_comprobar_holgura(_spawn_infected())
 
 
-func _spawn_player() -> Node2D:
+## Fija el punto donde reaparecerá el Player la próxima vez que muera. Es la
+## puerta para los checkpoints: el día que existan, cada uno llama aquí cuando
+## el jugador lo alcanza, y morir deja de devolverlo al principio de la etapa.
+func activar_checkpoint(punto: Marker2D) -> void:
+	if punto == null or not is_instance_valid(punto) or not punto.is_inside_tree():
+		push_warning("World: activar_checkpoint() recibió un punto inválido; se mantiene el anterior.")
+		return
+	_checkpoint_activo = punto
+
+
+## Único sitio que decide dónde aparece el Player. Hoy devuelve el checkpoint
+## activo. Un criterio más listo (p. ej. el checkpoint desbloqueado más alejado
+## de los infectados) se escribe aquí y en ningún otro sitio.
+func _punto_de_reaparicion() -> Marker2D:
+	if _checkpoint_activo != null and is_instance_valid(_checkpoint_activo) and _checkpoint_activo.is_inside_tree():
+		return _checkpoint_activo
+	return _player_spawn
+
+
+## Crea el Player sobre el punto de reaparición. `proteger` es false al empezar
+## el mundo y true al reaparecer tras morir.
+func _spawn_player(proteger: bool) -> Node2D:
 	if not is_inside_tree():
+		_respawn_pending = false
 		return null
 
-	if _player_spawn == null:
+	var punto: Marker2D = _punto_de_reaparicion()
+	if punto == null:
 		push_error("World: falta el nodo 'PlayerSpawn'; no se creó el Player.")
+		_respawn_pending = false
 		return null
+
+	# --- RT-06: eliminar cualquier jugador residual antes de instanciar ---
+	# queue_free() no retira el nodo del árbol de inmediato; si esta función
+	# se ejecutó como call_deferred, el nodo viejo puede seguir en el árbol
+	# con el nombre "Player". Lo liberamos de forma síncrona para que el
+	# nuevo nodo herede el nombre canónico sin colisión.
+	var viejo: Node = get_node_or_null(NodePath(PLAYER_NODE_NAME))
+	if is_instance_valid(viejo):
+		if viejo.has_signal(&"player_died") and viejo.player_died.is_connected(_on_player_died):
+			viejo.player_died.disconnect(_on_player_died)
+		viejo.queue_free()
+		# remove_child() lo saca del árbol AHORA, liberando el nombre.
+		# queue_free() se encargará de destruir la memoria al final del frame.
+		remove_child(viejo)
 
 	var player := PLAYER_SCENE.instantiate() as Node2D
-	player.player_died.connect(_on_player_died.bind(player))
+	# Forzar el nombre canónico ANTES de add_child para que Godot no
+	# lo renombre a "Player2" si quedasen restos.
+	player.name = PLAYER_NODE_NAME
+	player.player_died.connect(_on_player_died)
 	add_child(player)
 
 	# Se posiciona DESPUÉS de add_child y con global_position (no position)..
@@ -57,17 +119,26 @@ func _spawn_player() -> Node2D:
 	
 	# ..para que el spawn sea correcto aunque World o PlayerSpawn tengan su propia transformación.
 	# ..so the spawn is correct even if World or PlayerSpawn carry their own transform.
-	player.global_position = _player_spawn.global_position
+	player.global_position = punto.global_position
+
+	# --- RT-16: sin protección reaparece dentro del alcance de quien lo mató ---
+	if proteger and respawn_protection_seconds > 0.0:
+		player.proteger(respawn_protection_seconds)
+
+	_respawn_pending = false
 	return player
 
 
 ## Gestiona la muerte del Player: retira y destruye la instancia muerta de forma
-## segura y crea un nuevo Player sobre el marcador de spawn en el siguiente frame.
-func _on_player_died(dead_player: Node2D) -> void:
-	if is_instance_valid(dead_player):
-		dead_player.queue_free()
+## segura y crea un nuevo Player, protegido, sobre el punto de reaparición en el
+## siguiente frame.
+func _on_player_died() -> void:
+	# --- RT-06: guardia contra respawns duplicados ---
+	if _respawn_pending:
+		return
+	_respawn_pending = true
 
-	_spawn_player.call_deferred()
+	_spawn_player.call_deferred(true)
 
 
 func _spawn_infected() -> Array[Node2D]:

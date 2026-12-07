@@ -34,6 +34,19 @@ func _ready() -> void:
 	_reset_stick_position()
 
 
+func _notification(what: int) -> void:
+	# Si la app pierde el foco o se pausa con el dedo apoyado (barra de
+	# notificaciones, bloqueo de pantalla, cambio de app), el evento de soltar
+	# puede no llegar nunca y el personaje seguiría andando solo. Se suelta aquí.
+	# If the app loses focus or pauses with a finger down (notification shade,
+	# screen lock, app switch) the release event may never arrive and the
+	# character would keep walking on its own. Release here.
+	match what:
+		NOTIFICATION_APPLICATION_FOCUS_OUT, NOTIFICATION_APPLICATION_PAUSED, NOTIFICATION_WM_WINDOW_FOCUS_OUT:
+			if _is_pressed:
+				_release()
+
+
 func _input(event: InputEvent) -> void:
 	# Usamos _input (no _gui_input) para no perder el drag ni el release..
 	# We use _input (not _gui_input) so we don't miss drag or release events..
