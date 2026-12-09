@@ -835,6 +835,57 @@ RT-38 (horneado síncrono), RT-39 (rendimiento con muchos infectados, junto a L-
 
 ---
 
+### Decisiones de diseño y reconciliación de la documentación (Hito 009 cerrado → Hito 010)
+* **Sistema:** Documentación / Diseño / Planificación
+* **Origen:** revisión del agente DEV al cerrar el Hito 009 y los tres lotes del Red Team. El GDD v2, el roadmap, el blueprint, el dashboard y la bitácora seguían describiendo el estado de septiembre (190 líneas, nunca en un teléfono, combate «sin decidir»).
+* **Decisiones del desarrollador (2026-12-08):**
+  1. **Hay combate**, a corta y a larga distancia. No es un shooter 2D: el sigilo sigue siendo el pilar y el combate es un recurso. Cierra la decisión 4 del GDD v2 (§21), abierta desde mayo. Consecuencias anotadas: vida del infectado y reacción al golpe (paso 9 del blueprint), botones de atacar y apuntar, recalibrar las fases. Se diseña **después del Hito 011**, con el bucle de sigilo cerrado.
+  2. **El InputManager leerá teclado** además del joystick, desde la tarea 10.1. Cierra la decisión 12 (vía PC) y la deuda de las acciones de teclado sin usar. Se mantiene la convención: ningún sistema lee el joystick ni el teclado directamente.
+  3. **El siguiente hito es el 010, ruido y sigilo completo**, en cinco tareas (10.1 modos de movimiento, 10.2 ruido emitido, 10.3 oído, 10.4 botones, 10.5 indicador). Antes de 10.3 el desarrollador decide dos cosas de diseño: si el oído atraviesa muros (el DEV recomienda sí, sin rayo) y si el ruido sostenido puede encender Persecución sin verte (el DEV recomienda no: tope de agitación bajo 1,0). Antes de 10.4, si agacharse es interruptor o mantener pulsado (el DEV recomienda interruptor).
+  4. **Autorizado tocar `AGENT.md` §3 y el GDD v2 §09** (pendiente de RT-28): la estructura de carpetas describe las que existen y la cámara sigue al Player por el grupo «player».
+* **Qué se actualizó (todo con el estado medido el 2026-12-08: 34 commits, 2422 líneas de producción, 3074 de pruebas, 13 guiones, 262 comprobaciones, 55 hallazgos del Red Team):**
+  - [gdd_v2_antesala_2032.html](file:///c:/Users/HERICK/Desktop/PROJECT-FROST/docs/gdd/gdd_v2_antesala_2032.html) → **v2.1**: estado de las mecánicas (§4), tabla «lo que hay en código» de las tres fases (§5), árbol de escena real y convenciones 05–08 (§9), métricas, progreso en tres barras y el teléfono resuelto (§10), pantalla cerrada y botones del combate (§11), hoja de ruta hacia 010 y 011 (§19), riesgos (§20), decisiones 4, 11, 12 y 14 (§21), historial de revisiones (§22).
+  - [roadmap_antesala_2032.html](file:///c:/Users/HERICK/Desktop/PROJECT-FROST/docs/gdd/roadmap_antesala_2032.html) → **rev. 3**: cabecera y barras, lista de lo cerrado desde el 18 sep, Bloque 5 cerrado (5.5 pendiente de medir), nueva sección **04 — Hito 010** con las cinco tareas y su verificación, 012 = combate, decisiones con las tres abiertas del 010, tabla 06 con los valores en código por fase y filas nuevas (contacto 40 px, daño por fase, protección 3 s, pruebas), riesgos y candado.
+  - [blueprint_infectados.html](file:///c:/Users/HERICK/Desktop/PROJECT-FROST/docs/gdd/blueprint_infectados.html): pasos 4 a 7 marcados como hechos con lo verificado, paso 8 = oído (dónde encaja: `_oir()` junto a `_percibir()`, dos columnas nuevas en `InfectedProfile`), paso 9 = vida del infectado tras el 011, decisiones 9 y 10 abiertas con recomendación.
+  - [antesala_dev_dashboard.html](file:///c:/Users/HERICK/Desktop/PROJECT-FROST/docs/gdd/antesala_dev_dashboard.html) → **v1.1**: Steam → Google Play (el GDD v2 ya lo decía), estado al 8 dic en la Fase 1, velocidades del prompt a 180/320/90.
+  - [bitacora.md](file:///c:/Users/HERICK/Desktop/PROJECT-FROST/docs/bitacora.md) → **2.1**: tres barras en lugar de ≈40 %, estado por sistemas real, Hito 009 cerrado y Hito 010 como objetivo actual, registro con fechas y commits.
+  - [AGENT.md](file:///c:/Users/HERICK/Desktop/PROJECT-FROST/AGENT.md) §3: carpetas reales (`docs/gdd`, `docs/red-team`, `juego-zombies-2d/{Assets,Resources,Scenes,Scripts,Tests}`); fuera `assets/` y `src/` de la raíz, que nunca existieron. Ninguna regla cambia.
+* **No se tocó:** `antesala_zombies_2032_gdd_definitivo.html` (GDD v1), que sigue siendo el documento fundacional del universo y manda sobre identidad y lore.
+* **Verificación:** los cinco HTML pasan un comprobador de etiquetas balanceadas; cada sustitución exigió que el texto original apareciera exactamente una vez (48 en el GDD, 27 en el roadmap, 16 en el blueprint, 21 en el dashboard).
+* **Regla nueva (GDD v2 §22):** cuando un hito se cierra, estos documentos se actualizan en el mismo commit que el `dev_log.md`, para que no vuelvan a quedarse tres meses atrás.
+
+---
+
+### Hito 010 · Tarea 10.1 (modos de movimiento: agachado, caminar y correr)
+* **Sistema:** Player / InputManager / Entrada
+* **Decisión:**
+  1. **Tres modos de marcha en el Player:** `enum MoveMode { CROUCH, WALK, RUN }`, a 90, 180 y 320 px/s (GDD v2 §4). Las tres velocidades se exportan en `player.gd` (`crouch_speed`, `speed`, `run_speed`) y sólo `_velocidad_de()` las relaciona con el modo. `speed` conserva su nombre y es la de caminar, igual que en el infectado `speed` convive con `alert_speed` y `wander_speed`: renombrarla no aportaba nada y es un nombre público.
+  2. **El InputManager entrega intenciones; el Player decide el modo.** `is_run_requested()` e `is_crouch_requested()` combinan teclado y táctil, y `_resolver_modo()` del Player las convierte en un modo en cada paso de física. Lo que algún día impida un modo (aguante, un conducto donde no se cabe de pie) se escribirá ahí, porque es el Player quien sabe si puede.
+  3. **Prioridad: correr > agacharse > caminar.** Correr es la huida: quien lo pide lo pide en peligro, y un botón de huir que no responde es lo peor que puede pasar en un juego de sigilo. Además, si agacharse acaba siendo un interruptor en el táctil (recomendación para la 10.4), es la única prioridad que deja huir sin quitarlo antes. Al soltar correr con agacharse todavía pedido, vuelve a agacharse.
+  4. **Teclado** (decisión del 2026-12-08): acciones nuevas `run` (Shift) y `crouch` (Ctrl) en `project.godot`, escritas con el mismo formato que las `move_*`, que ya existían y nadie leía. `get_move_direction()` suma joystick y teclado y limita la suma a longitud 1: sigue siendo analógica (medio joystick, media velocidad) y dos fuentes a la vez no dan más velocidad que una.
+  5. **Táctil preparado, sin botones:** `set_run_intent()` y `set_crouch_intent()` son la puerta de los botones de la 10.4, como `set_joystick_vector()` lo es del joystick. Admiten tanto un botón que se mantiene como un interruptor: el botón decide y aquí sólo llega el estado. Quien empuja un estado lo suelta al perder el foco (RT-09, RT-21).
+  6. **El modo se conserva quieto:** agachado y quieto sigue en `CROUCH`. Cuánto ruido hace quien no se mueve lo decide la 10.2. Y el Player reaparecido obedece la intención que siga pulsada, igual que el joystick tras la decisión de RT-09.
+  7. **Aviso al arrancar** si las velocidades dejan de cumplir 0 < agachado < caminar < correr (convención 7): desordenadas no rompen nada, pero los modos pierden su sentido.
+* **Archivos:** [player.gd](file:///c:/Users/HERICK/Desktop/PROJECT-FROST/juego-zombies-2d/Scripts/Player/player.gd) | [input_manager.gd](file:///c:/Users/HERICK/Desktop/PROJECT-FROST/juego-zombies-2d/Scripts/Core/input_manager.gd) | [project.godot](file:///c:/Users/HERICK/Desktop/PROJECT-FROST/juego-zombies-2d/project.godot) | [test_modos_movimiento.gd](file:///c:/Users/HERICK/Desktop/PROJECT-FROST/juego-zombies-2d/Tests/test_modos_movimiento.gd) | [test_modos_movimiento.tscn](file:///c:/Users/HERICK/Desktop/PROJECT-FROST/juego-zombies-2d/Tests/test_modos_movimiento.tscn) (y su `.uid`, generado con `--import`, que no tocó nada más).
+* **Verificación:**
+  - Prueba nueva `Tests/test_modos_movimiento.tscn`, sobre `main.tscn` real y con los infectados retirados para medir sólo la marcha. **Antes del cambio: 6 PASS, 26 FAIL** (los seis que ya pasaban son el joystick analógico, quedarse quieto y reaparecer). **Después: 38/38**, sin errores ni avisos.
+  - Velocidades medidas por desplazamiento real durante 0,2 s: **90,0 · 180,0 · 320,0 px/s** exactos; diagonal con teclado, 180,0; medio joystick, 90,0 caminando y 160,0 corriendo; joystick y teclado a la vez hacia el mismo lado, 180,0 (no 360); Player reaparecido con «run» pulsado, 320,0.
+  - Teclas de verdad por el InputMap (`Input.parse_input_event`): **Ctrl + D se agacha** (el modificador no impide mover: la acción sin modificadores acepta la tecla con Ctrl apoyado) y **Shift + → corre**.
+  - Aviso de velocidades, con una escena temporal ya borrada: no salta con los valores por defecto; salta con agachado a 200 y con NaN.
+  - **Regresión completa, idéntica a la línea de base medida antes del cambio:** salud 38/38, Alteración investiga 12/12, ciclo de vida 8/8, combate en grupo 17/17, arranque de navegación 40/40, perfiles y marcadores 28/28, RT-02 4/4, RT-04 16/16, RT-06 29/29, RT-09 21/21, RT-10 9/9 (sin ventana), RT-16 38/38 y roce con esquinas PASS (el más largo, 0,32 s). Los mismos avisos y errores provocados a propósito, ninguno nuevo.
+  - **Arranque del juego:** 600 fotogramas de `main.tscn` sin ventana, sin un solo error ni aviso.
+* **Hallazgo del montaje de la prueba:** el mapa de pruebas no tiene ningún círculo de suelo libre de 140 px. Con ese radio la primera versión medía en (0, 0), dentro de un muro, y fallaba por otra razón. Ahora usa 100 px (el mismo que `test_combate_grupo`) y comprueba que lo encontró.
+* **No verificado:** que el motor suelte Shift o Ctrl si la ventana pierde el foco con la tecla pulsada. Godot lo hace al desactivarse la ventana en escritorio, pero sin ventana no se puede provocar. Probarlo jugando con Alt+Tab.
+* **Pendiente:**
+  - Jugarlo en PC con teclado. En el teléfono no hay forma de correr ni agacharse hasta los botones de la 10.4.
+  - **Correr con el joystick a medias (decisión para la 10.4):** la velocidad sigue siendo analógica, así que corriendo con el joystick al 70 % se va a 224 px/s, casi lo mismo que un Hostilidad (220). Valorar si con el botón de correr pulsado se debe ir siempre a 320.
+  - **Ruido por modo o por velocidad (decisión para la 10.2):** medio joystick sin agacharse va a 90 px/s, la velocidad de agachado, pero en modo caminar.
+  - **Agacharse hoy sólo cambia la velocidad:** la vista del infectado te detecta igual mientras te mueves. El ruido 0 llega con la 10.2 y la 10.3. El GDD dice que Alteración sólo ve «movimiento amplio» y Adaptación «registra movimiento leve»: si agacharse debe además esquivar la vista de alguna fase es otra decisión de diseño.
+  - Sin señal visual del modo: llegará con el arte y con el indicador de la 10.5.
+  - **Exportación web:** Ctrl + W cierra la pestaña del navegador. Si algún día se publica en itch.io para navegador, agacharse necesita otra tecla.
+
+---
+
 ## Convenciones de Arquitectura
 
 1. **Estructura de Carpetas:**
@@ -887,6 +938,12 @@ RT-38 (horneado síncrono), RT-39 (rendimiento con muchos infectados, junto a L-
    * **Una prueba de pausa monta la escena en `PROCESS_MODE_PAUSABLE` explícito y la raíz de la prueba en `ALWAYS`**: si la escena heredase `ALWAYS`, la pausa no le afectaría y la prueba daría verde con el fallo presente (REF-01, auditoría del 2026-12-08). Y una prueba que coloca entidades a mano lo hace en suelo abierto comprobado (círculo completo navegable): un punto dentro de un muro falsea el escenario.
    * El código de producción **no conserva andamiaje de depuración**. Lo que haga falta para mirar se añade mientras se mide y se retira después. **Excepción vigente:** el dibujo del cono de visión de `infected.gd`, hasta que el sprite del infectado muestre su dirección (decisión del 2026-12-06).
 
+9. **Entrada:**
+   * El `InputManager` es el único que lee el teclado y el único al que el joystick y los botones táctiles entregan su estado. La jugabilidad le pide **intenciones** (dirección, «quiere correr», «quiere agacharse»), nunca teclas ni acciones (2026-12-08, tarea 10.1).
+   * Las fuentes se combinan, no se eligen: la dirección es la suma limitada a longitud 1, para que dos fuentes a la vez no den más velocidad, y cada intención es la O de sus fuentes.
+   * Qué modo resulta de las intenciones lo decide el Player en `_resolver_modo()`, porque es quien sabrá si puede correr o agacharse. Prioridad: correr > agacharse > caminar.
+   * Cada control táctil que empuja un estado lo suelta él mismo al perder el foco, pausar u ocultarse (RT-09, RT-21). Vale para los botones de la 10.4.
+
 ---
 
 ## Próximos Pasos
@@ -925,7 +982,9 @@ RT-38 (horneado síncrono), RT-39 (rendimiento con muchos infectados, junto a L-
 - [ ] **Checkpoints del Capítulo 1:** cada uno llama a `World.activar_checkpoint()`. El criterio para elegir dónde reaparecer, si hace falta uno más listo, se escribe sólo en `_punto_de_reaparicion()`.
 - [ ] **RT-08 — rodeos al merodear:** con el mapa del Capítulo 1, descartar destinos cuya ruta sea mucho más larga que la distancia en línea recta.
 - [ ] **RT-05, resto (pendiente de decisión):** la auditoría lo da por parcial: al bajar de Alerta a Rutina porque se agotó la agitación, el infectado no borra `_tiene_memoria`; si la agitación vuelve a subir, regresa al sitio viejo. Hoy no se puede provocar con los sentidos actuales (sólo forzándolo). Arreglo propuesto: olvidar el sitio al entrar en Rutina.
-- [ ] **Pendiente de autorización del desarrollador (RT-28):** `AGENT.md` §3 describe carpetas que no existen (`project-frost/assets`, `project-frost/src`, `scenes`/`scripts` en minúscula), y el GDD v2 §09 dice que la cámara sigue al Player por NodePath cuando lo hace por el grupo «player». Por `AGENT.md` §10, sólo se cambian si el desarrollador lo dice.
+- [x] **RT-28, autorizado el 2026-12-08:** `AGENT.md` §3 describe ya las carpetas que existen, y el GDD v2 §09 dice que la cámara sigue al Player por el grupo «player».
+- [ ] **Hito 010 — Ruido y sigilo completo** (acordado el 2026-12-08): ~~10.1 modos de movimiento (90 / 180 / 320 px/s) y teclado en el InputManager~~ **hecha el 2026-12-08** · 10.2 ruido emitido por el Player (0 / 1 / 3) · 10.3 oído del infectado (`hearing_radius` 64 / 96 / 160, `noise_threshold` 3 / 1 / 1 en `InfectedProfile`; `_oir()` junto a `_percibir()`) · 10.4 botones táctiles de correr y agacharse · 10.5 indicador de ruido. **Decisiones del desarrollador antes de 10.3:** ¿el oído atraviesa muros? ¿el ruido sostenido enciende Persecución sin verte? **Antes de 10.4:** agacharse, ¿interruptor o mantener?
+- [ ] **Combate a corta y larga distancia** (decidido el 2026-12-08; no es un shooter): se diseña después del Hito 011. Pide vida del infectado y reacción al golpe (paso 9 del blueprint), botones de atacar y apuntar, y recalibrar las fases.
 - [ ] **Diferidos de la auditoría (lote E), con su disparador:**
   - **RT-38 · horneado síncrono:** 4 ms hoy; segundos con mapas de 150–256 celdas densas. Medir en el teléfono con el mapa del Capítulo 1; si pasa de ~1 s, horneado asíncrono (el arranque ya lo tolera), prehorneado en el editor o una región por sector. *No* fusionar obstrucciones (refutado: no ayuda).
   - **RT-52 · repath al mismo destino:** el 93–94 % de los repaths en Rutina piden la misma ruta. Sólo si L-1 lo pide; saltarse el repath únicamente con destino EXACTAMENTE igual (un umbral > 0 rompería `_llego_a`).

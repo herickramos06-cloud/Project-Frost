@@ -54,30 +54,32 @@ Documentation
 
 # 3. Project Structure
 
-Describe brevemente el propósito de cada carpeta.
-
-Ejemplo:
+Propósito de cada carpeta (estado real al 2026-12-08, autorizado por el desarrollador; corrige RT-28):
 
 project-frost/docs
-Documentación técnica, GDD, arquitectura y especificaciones.
+Documentación técnica. `docs/gdd/` guarda el GDD v1 (identidad y lore), el GDD v2 (diseño, técnica y negocio), el roadmap, el blueprint de IA y el dev dashboard. `docs/red-team/` guarda los informes del Red Team y las entregas del Fix. `docs/bitacora.md` es la bitácora de hitos.
 
-project-frost/assets
-Sprites, audio, fuentes , recursos , texturas etc.
-
+project-frost/dev_log.md
+Decisiones técnicas con fecha, motivo y número medido. Su entrada va en el mismo commit que el cambio.
 
 project-frost/juego-zombies-2d: Ecosistema GODOT:
 
-juego-zombies-2d/scenes
-Escenas de Godot.
+juego-zombies-2d/Assets
+Tiles, placeholders y, cuando lleguen, sprites, audio y fuentes.
 
-juego-zombies-2d/scripts
-Lógica del juego 
+juego-zombies-2d/Resources
+Datos en `.tres`: perfiles de fase de los infectados (`Resources/Infected/`) y tablas de aparición (`Resources/World/`).
+
+juego-zombies-2d/Scenes
+Escenas de Godot, en subcarpetas por dominio (`Player/`, `World/`, `UI/`, `Infected/`) más `main.tscn`.
+
+juego-zombies-2d/Scripts
+Lógica del juego, en subcarpetas por dominio (`Core/`, `Player/`, `World/`, `UI/`, `Infected/`).
 
 juego-zombies-2d/Tests
 Pruebas headless versionadas (autorizado por el desarrollador). Sólo código de prueba: nada que el juego necesite en ejecución. `export_presets.cfg` la excluye del paquete (`exclude_filter="Tests/*"`). Las pruebas que toquen autoloads, al Player o al joystick se ejecutan como escena (`godot --headless res://Tests/<x>.tscn`), nunca con `-s`.
 
-project-frost/src
-Otros utiles, codigo "bruto"
+No existen `project-frost/assets` ni `project-frost/src`: todo lo que el juego usa vive dentro de `juego-zombies-2d/`.
 
 Nunca crear archivos fuera de la estructura establecida sin justificación.
 

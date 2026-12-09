@@ -787,19 +787,19 @@ nav {
 <div class="hero">
   <div class="hero-tag">Game Dev con IA — Panorama completo</div>
   <h1>Cómo construir<br><em>Antesala Zombies</em><br>con IA en 2026</h1>
-  <p class="hero-sub">Todo lo que necesitas saber para llevar este proyecto desde la idea hasta Steam. No más, no menos.</p>
+  <p class="hero-sub">Todo lo que necesitas saber para llevar este proyecto desde la idea hasta Google Play. No más, no menos. <em>Actualizado el 8 dic 2026: Hito 009 cerrado, siguiente el 010.</em></p>
   <div class="hero-meta">
     <div class="meta-item">
       <label>Engine</label>
-      <span>Godot 4</span>
+      <span>Godot 4.6.2</span>
     </div>
     <div class="meta-item">
       <label>Estado</label>
-      <span class="ok">Viable</span>
+      <span class="ok">En producción · Hito 009</span>
     </div>
     <div class="meta-item">
       <label>Alcance v1</label>
-      <span>Capítulo 1 + Demo</span>
+      <span>Capítulo 1 con un final (GDD v2 §19)</span>
     </div>
     <div class="meta-item">
       <label>Riesgo principal</label>
@@ -1025,7 +1025,7 @@ nav {
 <!-- ===================== 4. FASES ===================== -->
 <section id="fases">
   <div class="sec-title">04 — La hoja de ruta</div>
-  <h2 class="sec-heading">De la nada a Steam, por fases</h2>
+  <h2 class="sec-heading">De la nada a Google Play, por fases</h2>
   <p class="sec-lead">Cada fase termina con algo que existe en el mundo real. No código en un disco duro — algo que alguien puede ver, jugar o descargar.</p>
 
   <div class="phase-track" id="phaseTrack">
@@ -1041,7 +1041,7 @@ nav {
     </div>
     <div class="phase-seg" onclick="showPhase(2)">
       <div class="p-num">Fase 2</div>
-      <div class="p-name">Demo pública</div>
+      <div class="p-name">Test cerrado</div>
       <div class="p-time">3–6 meses</div>
     </div>
     <div class="phase-seg" onclick="showPhase(3)">
@@ -1092,15 +1092,15 @@ sound_manager.gd → audio dinámico</span>
 
   <div id="phase-1" class="phase-detail">
     <h3>Fase 1 — El prototipo que importa</h3>
-    <p class="desc">Una habitación. El jugador se mueve. Hay dos infectados con IA básica. Hay una pieza de evidencia que se puede recoger. Hay una salida. El loop completo funciona. No importa el arte — importa la sensación.</p>
+    <p class="desc">Una habitación. El jugador se mueve. Hay dos infectados con IA básica. Hay una pieza de evidencia que se puede recoger. Hay una salida. El loop completo funciona. No importa el arte — importa la sensación. <strong>Estado al 8 dic 2026:</strong> la IA, la vida y el sigilo por vista están hechos (Hito 009, tres fases, 55 hallazgos del Red Team revisados); el ruido con correr y agacharse es el Hito 010 y la evidencia con la salida el 011.</p>
     <ul class="task-list">
-      <li>Movimiento del jugador: 8 direcciones, correr vs caminar, con generación de ruido</li>
-      <li>Sistema de ruido: cada acción genera un valor, los infectados lo detectan</li>
-      <li>IA de infectado Fase 1: patrullar → alerta → perseguir → perder rastro</li>
-      <li>Sistema de vida del jugador: barra, daño por contacto, game over</li>
+      <li>✓ Movimiento del jugador en 8 direcciones a 180 px/s · <em>correr y agacharse con ruido: Hito 010</em></li>
+      <li>Sistema de ruido: cada acción genera un valor, los infectados lo oyen · <em>Hito 010</em></li>
+      <li>✓ IA de infectado: Rutina → Alerta → Persecución → Búsqueda, con vista, agitación y tres fases (Hito 009)</li>
+      <li>✓ Vida del jugador: 100 HP, daño por zona con espera, muerte y reaparición protegida · <em>barra en pantalla: con el HUD</em></li>
       <li>Un objeto de evidencia recogible con texto o audio</li>
       <li>Zona de escape funcional que muestra el tiempo sobrevivido</li>
-      <li>Primer devlog público mostrando el gameplay aunque sea feo</li>
+      <li>✓ Primer devlog público mostrando el gameplay: tres clips publicados</li>
     </ul>
     <div class="prompt-box">
       <div class="prompt-label">Prompt para el sistema de movimiento del jugador</div>
@@ -1113,10 +1113,10 @@ sound_manager.gd → audio dinámico</span>
 <span class="ph">Sistema a implementar: player.gd</span>
 
 <span class="val">Requisitos:
-- Movimiento en 8 direcciones con WASD
-- Velocidad caminar: 120 px/s
-- Velocidad correr (Shift): 220 px/s  
-- Velocidad agacharse (Ctrl): 60 px/s, sin ruido
+- Movimiento en 8 direcciones: joystick táctil y teclado, ambos vía InputManager
+- Velocidad caminar: 180 px/s (en código)
+- Velocidad correr (Shift): 320 px/s
+- Velocidad agacharse (Ctrl): 90 px/s, sin ruido
 - Ruido generado: andar=1, correr=3, agacharse=0
 - Señal "noise_generated(value)" cuando el ruido cambia
 - Vida: 100 HP, señal "health_changed(current, max)"
@@ -1129,16 +1129,16 @@ y señales, sin código todavía.</span></pre>
 
   <div id="phase-2" class="phase-detail">
     <h3>Fase 2 — La demo que la gente puede descargar</h3>
-    <p class="desc">El Capítulo 1 completo. Arte definitivo o casi definitivo. Audio. La IA de infectados en Fases 1 y 2. Sistema de evidencia con contenido real. Los tres finales basados en evidencia recolectada. Se publica en itch.io.</p>
+    <p class="desc">El Capítulo 1 completo. Arte definitivo o casi definitivo. Audio. Las tres fases de infectados ya existen; aquí se calibran con contenido real. Sistema de evidencia. Los tres finales basados en evidencia recolectada. Se distribuye como test cerrado de Google Play (12 testers, GDD v2 §16).</p>
     <ul class="task-list">
       <li>Laboratorio y dormitorios: dos zonas completas con arte definitivo</li>
-      <li>IA de infectados Fase 1 y 2: detección por ruido y visual, cambio de comportamiento</li>
+      <li>✓ IA de infectados en tres fases con detección visual (Hito 009) · detección por ruido: Hito 010</li>
       <li>5–8 piezas de evidencia con texto o audio grabado</li>
       <li>Sistema de evidencia: inventario limitado, porcentaje de recolección</li>
       <li>Tres finales implementados según % de evidencia</li>
       <li>Audio ambiental: drones fríos, pasos, respiración del jugador</li>
       <li>HUD mínimo: indicador de ruido y evidencia, sin barra de vida obvia</li>
-      <li>Publicación en itch.io y página en Steam para wishlists</li>
+      <li>Test cerrado en Google Play; itch.io como red de seguridad (GDD v2 §20)</li>
     </ul>
     <div class="prompt-box">
       <div class="prompt-label">Prompt para el sistema de finales</div>
@@ -1166,15 +1166,15 @@ Sin lógica de escenas aquí — solo cálculo y señales.</span></pre>
   </div>
 
   <div id="phase-3" class="phase-detail">
-    <h3>Fase 3 — El juego completo en Steam</h3>
-    <p class="desc">Basado en el feedback real de la demo. Los Capítulos 2–5. La IA de infectados en Fase 3. El exterior ártico. El modo Survival. Precio: $4.99–$7.99 en Steam.</p>
+    <h3>Fase 3 — El juego completo en Google Play</h3>
+    <p class="desc">Basado en el feedback real del test cerrado. Los Capítulos 2–5. El combate a corta y larga distancia decidido el 8 dic 2026 (no es un shooter). El exterior ártico. El modo Survival, si sobrevive al recorte. Monetización: sin cerrar (GDD v2 §15). Steam queda como puerta abierta con condiciones (GDD v2 §12).</p>
     <ul class="task-list">
       <li>Sala de control, almacenes, exterior ártico: las zonas restantes</li>
-      <li>IA en Fase 3: infectados coordinados, comportamiento de grupo</li>
+      <li>Infectados coordinados y comportamiento de grupo; vida del infectado para el combate</li>
       <li>Modo Survival: oleadas cronometradas, tabla de clasificación local</li>
       <li>Todos los finales pulidos con cinemáticas o texto atmosférico</li>
       <li>Optimización: menos de 16ms de frame time en hardware medio</li>
-      <li>Steam achievements, guardado de progreso entre sesiones</li>
+      <li>Guardado de progreso entre sesiones y checkpoints por capítulo</li>
       <li>Lanzamiento con campaña de contenido: devlogs, clips de gameplay, teasers de lore</li>
     </ul>
     <div class="prompt-box">
@@ -1217,7 +1217,7 @@ Lo que NO te dirán: "agrega multijugador", "haz un open world",
         <td>Godot 4</td>
         <td>Engine principal, el corazón del proyecto</td>
         <td><span class="badge core">Core</span></td>
-        <td>Gratuito, open source, excelente para 2D top-down. Sin royalties en Steam.</td>
+        <td>Gratuito, open source, excelente para 2D top-down. Sin royalties.</td>
       </tr>
       <tr>
         <td>Cursor / Claude Code</td>
@@ -1257,9 +1257,9 @@ Lo que NO te dirán: "agrega multijugador", "haz un open world",
       </tr>
       <tr>
         <td>Epidemic Sound</td>
-        <td>Música para el lanzamiento en Steam</td>
+        <td>Música para el lanzamiento</td>
         <td><span class="badge ops">Producción</span></td>
-        <td>Para la demo usa Freesound. Para Steam, necesitas licencias limpias.</td>
+        <td>Para el prototipo usa Freesound. Para publicar en Google Play necesitas licencias limpias y un archivo de atribuciones.</td>
       </tr>
       <tr>
         <td>GitHub Actions</td>
@@ -1302,7 +1302,7 @@ Lo que NO te dirán: "agrega multijugador", "haz un open world",
     <div class="role-cell">
       <div class="r-icon">Responsable</div>
       <h3>El que responde cuando falla</h3>
-      <p>El juego tiene un bug en Steam. Un sistema se comporta mal. La IA generó algo incorrecto y no lo viste. La responsabilidad final es tuya. Por eso no puedes dejar de entender lo que construyes.</p>
+      <p>El juego tiene un bug en producción. Un sistema se comporta mal. La IA generó algo incorrecto y no lo viste. La responsabilidad final es tuya. Por eso no puedes dejar de entender lo que construyes.</p>
     </div>
   </div>
 </section>
@@ -1365,7 +1365,7 @@ Lo que NO te dirán: "agrega multijugador", "haz un open world",
 <!-- CIERRE -->
 <div class="closing">
   <p class="closing-quote">"El mundo aún no lo sabe… pero ya <em>empezó</em>."</p>
-  <p class="closing-attr">Antesala Zombies 2032 — Dev Dashboard v1.0</p>
+  <p class="closing-attr">Antesala Zombies 2032 — Dev Dashboard v1.1 · actualizado el 8 dic 2026</p>
 </div>
 
 </div><!-- end shell -->

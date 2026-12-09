@@ -94,13 +94,13 @@
 <header class="doc-head">
   <p class="eyebrow">Project Frost · Game Design Document</p>
   <h1>Antesala Zombies 2032</h1>
-  <p class="subtitle">Versión 2. Documento completo de diseño, arquitectura, viabilidad y publicación. Reemplaza al v1 de mayo de 2026 sin borrarlo: aquel sigue siendo el documento fundacional del universo.</p>
+  <p class="subtitle">Versión 2. Documento completo de diseño, arquitectura, viabilidad y publicación. Reemplaza al v1 de mayo de 2026 sin borrarlo: aquel sigue siendo el documento fundacional del universo. La revisión 2.1 (8 dic 2026) reconcilia el documento con el estado medido tras el Hito 009 y cierra tres decisiones; el detalle está en la sección 22.</p>
   <dl class="meta">
-    <div><dt>Versión</dt><dd>2.0 · 7 sep 2026</dd></div>
+    <div><dt>Versión</dt><dd>2.1 · 8 dic 2026</dd></div>
     <div><dt>Motor</dt><dd>Godot 4.6.2</dd></div>
     <div><dt>Plataforma</dt><dd>Android</dd></div>
     <div><dt>Equipo</dt><dd>1 persona</dd></div>
-    <div><dt>Estado</dt><dd>Prototipo temprano</dd></div>
+    <div><dt>Estado</dt><dd>Prototipo jugable · Hito 009 cerrado</dd></div>
     <div><dt>Alcance v1.0</dt><dd>Sin cerrar</dd></div>
   </dl>
 </header>
@@ -245,24 +245,25 @@
     <thead><tr><th>Mecánica</th><th>Descripción</th><th>Prioridad</th><th>Estado</th></tr></thead>
     <tbody>
       <tr><td>Movimiento top-down</td><td>8 direcciones, velocidad analógica por joystick</td><td>Core v1</td><td class="t good">Funcionando</td></tr>
-      <tr><td>Caminar / correr / agacharse</td><td>Tres velocidades con distinto ruido generado</td><td>Core v1</td><td class="t bad">Sin empezar</td></tr>
-      <tr><td>Sistema de ruido</td><td>Cada acción genera un valor que los infectados detectan</td><td>Core v1</td><td class="t bad">Sin empezar</td></tr>
-      <tr><td>Quedarse inmóvil</td><td>Defensa pasiva: sin movimiento no te registran</td><td>Core v1</td><td class="t bad">Sin empezar</td></tr>
+      <tr><td>Caminar / correr / agacharse</td><td>Tres velocidades con distinto ruido generado</td><td>Core v1</td><td class="t mid">Velocidades hechas · 10.1 · ruido en 10.2</td></tr>
+      <tr><td>Sistema de ruido</td><td>Cada acción genera un valor que los infectados detectan</td><td>Core v1</td><td class="t mid">Siguiente · Hito 010</td></tr>
+      <tr><td>Quedarse inmóvil</td><td>Defensa pasiva: sin movimiento no te registran (fuera del alcance corto)</td><td>Core v1</td><td class="t good">Funcionando · 3.3, 21 sep 2026</td></tr>
       <tr><td>Interacción con objetos</td><td>Recoger evidencia, abrir puertas, activar terminales</td><td>Core v1</td><td class="t bad">Sin empezar</td></tr>
-      <tr><td>Vida y daño por contacto</td><td>100 HP, daño con recarga, muerte y reaparición</td><td>Core v1</td><td class="t bad">Sin empezar</td></tr>
+      <tr><td>Vida y daño por contacto</td><td>100 HP, daño con recarga, muerte y reaparición con 3 s de protección</td><td>Core v1</td><td class="t good">Funcionando · Bloque 4</td></tr>
       <tr><td>Inventario limitado</td><td>Capacidad reducida: obliga a priorizar</td><td>v1.1</td><td class="t bad">Sin empezar</td></tr>
       <tr><td>Distracción</td><td>Lanzar objetos para desviar infectados</td><td>v1.1</td><td class="t bad">Sin empezar</td></tr>
-      <tr><td>Combate mínimo</td><td>Sólo empujar o bloquear</td><td class="t mid">Sin decidir</td><td class="t bad">Sin empezar</td></tr>
+      <tr><td>Combate</td><td>A corta y a larga distancia. No es un shooter: el sigilo sigue siendo el pilar y el combate es un recurso, no la respuesta por defecto</td><td class="t good">Decidido · 8 dic 2026</td><td class="t bad">Sin empezar · después del Hito 011</td></tr>
     </tbody>
   </table></div>
 
   <div class="flag">
-    <span class="lbl">«Opcional» no es una decisión</span>
-    <p>El v1 marcaba el combate como «opcional». Eso no es una prioridad, es un aplazamiento. Si existe combate, cambian la IA, los controles táctiles, el equilibrio y la promesa al jugador. Si no existe, el sigilo carga con todo el peso y hay que perfeccionarlo. Va a la sección 21.</p>
+    <span class="lbl">Decidido el 8 dic 2026: hay combate</span>
+    <p>El v1 lo marcaba como «opcional» y el v2 lo dejó en la sección 21 como decisión que bloqueaba. El desarrollador la cerró: <strong>habrá combate a corta y a larga distancia</strong>, sin convertir el juego en un shooter 2D. El sigilo sigue siendo el pilar; el combate es un recurso caro y ruidoso, no la forma normal de resolver un encuentro.</p>
+    <p>Consecuencias que arrastra: los infectados pasan a poder recibir daño (vida del infectado y reacción al golpe, nuevos en el blueprint), el esquema táctil suma los botones de atacar y apuntar (sección 11), y el equilibrio entre fases se recalibra cuando exista. Se diseña y construye <strong>después de los Hitos 010 y 011</strong>, cuando el bucle de sigilo exista entero.</p>
   </div>
 
   <h4>Velocidades base</h4>
-  <p>El mundo mide 32 píxeles por tile y el jugador ocupa 52 × 88 px, es decir <strong>más de tile y medio de ancho</strong>. La sensación de velocidad no la da el número de píxeles sino cuántas veces avanzas tu propio cuerpo por segundo, así que un personaje grande necesita más px/s para no sentirse pesado. Las cifras del v1 se escribieron antes de que existieran los tiles.</p>
+  <p>El mundo mide 32 píxeles por tile y el jugador es un círculo de 52 px de diámetro (radio 26 desde el 18 sep 2026, para que su silueta no dependa de desde dónde se le mire), es decir <strong>más de tile y medio de ancho</strong>. La sensación de velocidad no la da el número de píxeles sino cuántas veces avanzas tu propio cuerpo por segundo, así que un personaje grande necesita más px/s para no sentirse pesado. Las cifras del v1 se escribieron antes de que existieran los tiles.</p>
   <div class="scroller"><table>
     <thead><tr><th>Acción</th><th>v1</th><th>Propuesta v2</th><th>Ruido</th><th>Cruzar la pantalla</th></tr></thead>
     <tbody>
@@ -273,7 +274,7 @@
     </tbody>
   </table></div>
   <p>Las proporciones del v1 se conservan; sólo sube la escala en torno a 1,5×. El infectado cae deliberadamente <strong>entre caminar y correr</strong>: caminando no escapas, corriendo sí, pero correr hace ruido y atrae a los demás. Esa es la tensión que sostiene el sigilo.</p>
-  <p>El valor actual en el código es <code>450 px/s</code>, más del doble de la velocidad de correr propuesta. Pendiente de fijar tras probarlo en un teléfono real.</p>
+  <p>Caminar quedó <strong>fijado en 180 px/s</strong> el 9 sep 2026. Correr (320) y agacharse (90) están en código desde la tarea 10.1 (8 dic 2026), con Shift y Ctrl en el teclado. Si el jugador pide las dos cosas, <strong>gana correr</strong>: es la huida, y un botón de huir que no responde es lo peor que puede pasar en un juego de sigilo. El ruido que genera cada modo llega con la 10.2.</p>
 
   <h4>Sistema de presión dinámica</h4>
   <p>La dificultad crece por tres vectores simultáneos, heredados del v1: <strong>densidad enemiga</strong> creciente, <strong>deterioro del entorno</strong> que cambia las rutas conocidas, y <strong>fases más avanzadas</strong> de infectados conforme avanza el relato.</p>
@@ -314,12 +315,14 @@
 Detectar movimiento salta a Persecución desde cualquier posición.
 Desde Búsqueda se vuelve a Persecución si te vuelve a detectar.</pre></div>
 
+  <p><strong>Lo que existe hoy (8 dic 2026):</strong> el círculo completo con la vista como único sentido, más una salida extra: la caza termina al matar al Player, y quien te perseguía olvida el sitio y se calma a la vista. «Oye algo» llega con el Hito 010. La propuesta del DEV, pendiente de confirmar: oír sube la agitación y escribe la memoria con el origen del ruido, pero <strong>nunca enciende Persecución por sí solo</strong>; eso queda reservado a la vista.</p>
+
   <p><strong>El estímulo escala por la derecha; el decaimiento devuelve por la izquierda.</strong> La máquina de estados es el círculo; el medidor de agitación es la fuerza que mueve por él.</p>
 
   <p>Idle y Patrulla son la misma posición —la rutina— y cuál se ejecuta lo decide la fase. <strong>Regreso no es un estado:</strong> volver a la rutina desde donde sea es lo que hace Rutina cuando estás fuera de tu ruta. Un infectado que siempre vuelve al mismo punto es un mueble con patas; sin ese estado, los infectados van derivando por el mapa y vuelves a zonas que creías despejadas.</p>
 
   <h4>Números de la IA</h4>
-  <p>El v1 describía las fases con adjetivos. Estos son los valores propuestos, todos <strong>pendientes de ajustar en dispositivo</strong>:</p>
+  <p>El v1 describía las fases con adjetivos. Estos son los valores de diseño; los que hoy están en código viven en los tres <code>.tres</code> de <code>Resources/Infected/</code> y se comparan en la tabla siguiente. Todos siguen <strong>pendientes de ajustar en dispositivo</strong> (tarea 5.5):</p>
   <div class="scroller"><table>
     <thead><tr><th>Parámetro</th><th>Alteración</th><th>Hostilidad</th><th>Adaptación</th></tr></thead>
     <tbody>
@@ -333,6 +336,26 @@ Desde Búsqueda se vuelve a Persecución si te vuelve a detectar.</pre></div>
       <tr><td>Memoria de última posición</td><td class="n">3 s</td><td class="n">8 s</td><td class="n">20 s</td></tr>
       <tr><td>Decaimiento de agitación</td><td>Rápido</td><td>Medio</td><td>Lento</td></tr>
       <tr><td>Recálculo de ruta</td><td colspan="3" class="n">cada 0,25 s, con desfase propio por infectado</td></tr>
+    </tbody>
+  </table></div>
+
+  <h4>Lo que hay en código (8 dic 2026)</h4>
+  <p>Medido sobre <code>perfil_alteracion.tres</code>, <code>perfil_hostilidad.tres</code> y <code>perfil_adaptacion.tres</code>. Donde difiere de la tabla de diseño, el valor salió de jugar y de las pruebas headless.</p>
+  <div class="scroller"><table>
+    <thead><tr><th>Parámetro</th><th>Alteración</th><th>Hostilidad</th><th>Adaptación</th></tr></thead>
+    <tbody>
+      <tr><td>Velocidad de persecución</td><td class="n">110 px/s</td><td class="n">220 px/s</td><td class="n">280 px/s</td></tr>
+      <tr><td>Velocidad en Alerta · merodeo</td><td class="n">50 · 70 px/s</td><td class="n">70 · 120 px/s</td><td class="n">120 · 160 px/s</td></tr>
+      <tr><td>Radio de visión</td><td class="n">128 px</td><td class="n">190 px</td><td class="n">320 px</td></tr>
+      <tr><td>Ángulo del cono</td><td class="n">90°</td><td class="n">100°</td><td class="n">140°</td></tr>
+      <tr><td>Radio 360° cercano</td><td class="n">48 px</td><td class="n">64 px</td><td class="n">80 px</td></tr>
+      <tr><td>Giro de la mirada</td><td class="n">90 °/s</td><td class="n">150 °/s</td><td class="n">220 °/s</td></tr>
+      <tr><td>Radio de escucha · umbral de ruido</td><td colspan="3" class="t mid">No existen todavía · Hito 010</td></tr>
+      <tr><td>Estado máximo alcanzable</td><td>Alerta</td><td>Persecución</td><td>Persecución</td></tr>
+      <tr><td>Búsqueda antes de rendirse</td><td class="n">— (no busca)</td><td class="n">8 s</td><td class="n">20 s</td></tr>
+      <tr><td>Decaimiento de agitación</td><td class="n">0,25/s · vacía en 4 s</td><td class="n">0,08/s · 12,5 s</td><td class="n">0,03/s · 33 s</td></tr>
+      <tr><td>Daño · espera entre golpes</td><td class="n">10 · 1,5 s</td><td class="n">20 · 1,0 s</td><td class="n">30 · 0,8 s</td></tr>
+      <tr><td>Recálculo de ruta</td><td colspan="3" class="n">cada 0,20 s, con desfase propio por infectado</td></tr>
     </tbody>
   </table></div>
 
@@ -460,15 +483,20 @@ Desde Búsqueda se vuelve a Persecución si te vuelve a detectar.</pre></div>
   <p class="lead">Sección nueva. El v1 no tenía ninguna.</p>
 
   <div class="flow"><pre>Game (main.tscn)
-├── World ......... dueño del mundo. Crea al Player en PlayerSpawn
-│   ├── Ground .... TileMapLayer · define el espacio caminable
-│   ├── Walls ..... TileMapLayer · colisión
-│   ├── PlayerSpawn
-│   └── Player .... creado en tiempo de ejecución
-├── CameraController .. sigue al Player por NodePath
-└── VirtualJostick .... CanvasLayer, alimenta al InputManager
+├── World ............. dueño del mundo. Crea al Player y a los infectados
+│   ├── Ground ........ TileMapLayer · define el espacio caminable (753 celdas)
+│   ├── Walls ......... TileMapLayer · colisión
+│   ├── Navigation .... NavigationRegion2D · malla horneada en ejecución (navigation_baker.gd)
+│   ├── PlayerSpawn ... Marker2D · aparición y checkpoint por defecto
+│   ├── InfectedSpawns  un Marker2D por infectado; la tabla de aparición decide su fase
+│   ├── Infected ×N ... creados en tiempo de ejecución, cada uno con su InfectedProfile
+│   └── Player ........ creado en tiempo de ejecución · HealthComponent
+├── CameraController .. sigue al Player por el grupo «player» (el NodePath es sólo respaldo)
+└── VirtualJostick .... alimenta al InputManager
 
-InputManager (autoload) ... único puente entre entrada y jugabilidad</pre></div>
+InputManager (autoload) ... único puente entre entrada y jugabilidad
+Resources/ ................ InfectedProfile ×3 (Alteración, Hostilidad, Adaptación) y SpawnTable
+Tests/ .................... 14 guiones headless · fuera del paquete Android</pre></div>
 
   <h4>Convenciones establecidas</h4>
   <ol class="steps">
@@ -476,20 +504,26 @@ InputManager (autoload) ... único puente entre entrada y jugabilidad</pre></div
     <li><span class="sid">02</span><span class="sbody"><strong>Cámara hermana, nunca hija.</strong> Evita bucles de transformación. Suavizado nativo del motor, no interpolación por código.</span></li>
     <li><span class="sid">03</span><span class="sbody"><strong>El Player no se coloca a mano.</strong> Cada mundo lo instancia desde <code>player.tscn</code> sobre su marcador. Mismo patrón para los infectados.</span></li>
     <li><span class="sid">04</span><span class="sbody"><strong><code>Ground</code> define el espacio caminable</strong>, no sólo el aspecto. Colisión y navegación son independientes en Godot: sólo coinciden si el mapa se dibuja para que coincidan.</span></li>
-    <li><span class="sid">05</span><span class="sbody"><strong>Entrada centralizada.</strong> Todo pasa por el <code>InputManager</code>. Ningún sistema lee el joystick directamente.</span></li>
+    <li><span class="sid">05</span><span class="sbody"><strong>Entrada centralizada.</strong> Todo pasa por el <code>InputManager</code>. Ningún sistema lee el joystick ni el teclado directamente. <em>Decisión del 8 dic 2026, hecha en la 10.1:</em> el InputManager lee también el teclado, para probar en PC y dejar abierta la vía PC. Entrega intenciones (dirección, correr, agacharse); qué modo resulta lo decide el Player.</span></li>
+    <li><span class="sid">06</span><span class="sbody"><strong>Las entidades se localizan por grupo</strong>, nunca por ruta escrita ni referencia guardada; una posición recordada es una copia del <code>Vector2</code>, no un puntero; y un único punto de cada script sabe que otra entidad existe.</span></li>
+    <li><span class="sid">07</span><span class="sbody"><strong>La malla de navegación se hornea en ejecución</strong> con la holgura del cuerpo, los cuerpos que navegan son círculos, y nadie pide una ruta hasta que el mapa tenga la malla de este mundo dentro.</span></li>
+    <li><span class="sid">08</span><span class="sbody"><strong>Se verifica contra el mundo real cargado como escena</strong>, con pruebas versionadas en <code>Tests/</code> y fuera del paquete; cada número medido va al <code>dev_log.md</code>, y los fallos silenciosos (números que pueden desincronizarse, ajustes de depuración) avisan por consola al arrancar.</span></li>
   </ol>
 
   <h4>Sistemas que faltan por diseñar</h4>
-  <p>Ninguno existe todavía, y varios son prerrequisito de otros: gestor de escenas y transiciones entre zonas, máquina de estados de juego, <strong>bus de eventos por señales</strong> —hoy hay cero señales declaradas en todo el proyecto—, gestor de guardado, gestor de audio, sistema de interacción, inventario, gestor de evidencia y director de presión dinámica.</p>
+  <p>Ninguno existe todavía, y varios son prerrequisito de otros: gestor de escenas y transiciones entre zonas, máquina de estados de juego, <strong>bus de eventos por señales</strong> —hoy hay tres señales declaradas (<code>health_changed</code>, <code>died</code>, <code>player_died</code>), todas locales al Player; el bus general sigue sin existir—, gestor de guardado, gestor de audio, sistema de interacción, inventario, gestor de evidencia, director de presión dinámica y, desde la decisión del 8 dic 2026, el sistema de combate (vida del infectado, armas a corta y larga distancia).</p>
 
   <h4>Deudas técnicas conocidas</h4>
   <div class="scroller"><table>
     <thead><tr><th>Deuda</th><th>Consecuencia</th><th>Cuándo hay que pagarla</th></tr></thead>
     <tbody>
       <tr><td><code>set_map_limits()</code> existe y nadie la llama</td><td>La cámara puede encuadrar fuera del mapa</td><td>Con el mapa del Capítulo 1</td></tr>
-      <tr><td>La cámara resuelve su objetivo una sola vez en <code>_ready()</code></td><td>Al reaparecer apunta a una referencia liberada</td><td class="t mid">Al implementar muerte y respawn</td></tr>
-      <tr><td>1694 celdas de <code>Ground</code> apuntan a tilesets inexistentes</td><td>Datos muertos en la escena. El cuarto jugable está intacto</td><td>Antes de ampliar el mapa</td></tr>
-      <tr><td>Acciones de teclado definidas y sin usar</td><td>Configuración muerta en <code>project.godot</code></td><td>Cuando se cierre si el juego es sólo táctil</td></tr>
+      <tr><td>La cámara resolvía su objetivo una sola vez en <code>_ready()</code></td><td>Al reaparecer apuntaba a una referencia liberada</td><td class="t good">Pagada · 4.3, 21 sep 2026 (busca por grupo)</td></tr>
+      <tr><td>1693 celdas de <code>Ground</code> apuntaban a tilesets inexistentes</td><td>Estiraban el mapa a 82 × 39 casillas y daban errores al consultarlas</td><td class="t good">Pagada · RT-47, 8 dic 2026 (2446 → 753 celdas, malla idéntica)</td></tr>
+      <tr><td>Acciones de teclado definidas y sin usar</td><td>Configuración muerta en <code>project.godot</code></td><td class="t good">Pagada · 10.1, 8 dic 2026: el InputManager las lee</td></tr>
+      <tr><td>Dibujo de depuración del cono de visión en <code>infected.gd</code></td><td>Andamiaje en producción, por decisión del 2026-12-06</td><td>Cuando el sprite del infectado muestre hacia dónde mira</td></tr>
+      <tr><td>Parpadeo provisional al reaparecer</td><td>Señal visual de la protección sin arte</td><td>Con el arte</td></tr>
+      <tr><td>Horneado síncrono de la malla (4 ms hoy)</td><td>Segundos con mapas de 150–256 celdas densas</td><td>Medir con el mapa del Capítulo 1 (RT-38)</td></tr>
     </tbody>
   </table></div>
 </section>
@@ -503,35 +537,38 @@ InputManager (autoload) ... único puente entre entrada y jugabilidad</pre></div
     <thead><tr><th>Métrica</th><th>Valor medido</th></tr></thead>
     <tbody>
       <tr><td>Primer commit</td><td class="n">27 mayo 2026</td></tr>
-      <tr><td>Commits totales</td><td class="n">22 en 110 días</td></tr>
-      <tr><td>Líneas de GDScript</td><td class="n">190</td></tr>
-      <tr><td>Escenas</td><td class="n">5</td></tr>
+      <tr><td>Commits totales</td><td class="n">34 en 195 días</td></tr>
+      <tr><td>Líneas de GDScript</td><td class="n">2534 de producción · 3450 de pruebas</td></tr>
+      <tr><td>Escenas</td><td class="n">6 de juego · 12 de prueba</td></tr>
       <tr><td>Autoloads</td><td class="n">1 · InputManager</td></tr>
-      <tr><td>Señales declaradas</td><td class="n">0</td></tr>
+      <tr><td>Señales declaradas</td><td class="n">3</td></tr>
       <tr><td>Tamaño de tile</td><td class="n">32 × 32 px</td></tr>
-      <tr><td>Habitación jugable</td><td class="n">1344 × 768 px · 42 × 24 celdas</td></tr>
-      <tr><td>Jugador</td><td class="n">52 × 88 px</td></tr>
+      <tr><td>Habitación jugable</td><td class="n">1344 × 992 px · 42 × 31 celdas en U · 753 pisables</td></tr>
+      <tr><td>Jugador</td><td class="n">círculo de 52 px de diámetro</td></tr>
+      <tr><td>Infectados</td><td class="n">3 perfiles de fase · 3 en el mapa de pruebas</td></tr>
       <tr><td>Assets de audio</td><td class="n">0 archivos</td></tr>
-      <tr><td>Assets de sprites</td><td class="n">0 archivos · sólo placeholders</td></tr>
+      <tr><td>Assets de sprites</td><td class="n">0 archivos · 3 placeholders</td></tr>
       <tr><td>Etiquetas de versión</td><td class="n">0</td></tr>
-      <tr><td><code>export_presets.cfg</code></td><td class="n">No existe</td></tr>
+      <tr><td><code>export_presets.cfg</code></td><td class="n">Existe · Android, excluye <code>Tests/</code></td></tr>
       <tr><td>Archivo LICENSE</td><td class="n">No existe · repositorio público</td></tr>
-      <tr><td>Veces ejecutado en un teléfono</td><td class="n">0</td></tr>
+      <tr><td>Veces ejecutado en un teléfono</td><td class="n">Instalado el 6 dic 2026 · medición 5.5 pendiente</td></tr>
+      <tr><td>Pruebas headless</td><td class="n">14 guiones · 300 comprobaciones en verde</td></tr>
+      <tr><td>Hallazgos del Red Team</td><td class="n">55 revisados · 0 críticos abiertos · 7 diferidos con disparador</td></tr>
     </tbody>
   </table></div>
 
   <h4>Progreso honesto</h4>
-  <p>La bitácora declaraba ≈40 %. Esa cifra mide la fundación, no el juego. Separada en dos:</p>
+  <p>La bitácora declaraba ≈40 % en septiembre. Separado en tres y actualizado al 8 dic 2026:</p>
   <div class="cards">
-    <div class="card"><span class="n">≈95 %</span><h4>Fundación</h4><p>Git, arquitectura, movimiento, cámara, InputManager, joystick, TileMap, colisiones, spawn. Por encima del promedio indie en solitario.</p></div>
-    <div class="card"><span class="n">≈5 %</span><h4>Bucle jugable</h4><p>De los seis pilares de la Fase 1, sólo el movimiento existe y a medias. Sin ruido, sin IA, sin vida, sin evidencia, sin salida.</p></div>
+    <div class="card"><span class="n">100 %</span><h4>Fundación</h4><p>Git, arquitectura, movimiento, cámara, InputManager, joystick, TileMap, colisiones, spawn, navegación, export a Android y pruebas versionadas.</p></div>
+    <div class="card"><span class="n">≈45 %</span><h4>Bucle jugable</h4><p>De los seis pilares: IA de infectados completa con tres fases, vida y daño, y sigilo por vista. Faltan ruido con correr y agacharse (010), evidencia y salida (011), y el combate decidido el 8 dic.</p></div>
     <div class="card"><span class="n">≈0 %</span><h4>Contenido entregable</h4><p>Medido contra 5 capítulos, 5 zonas, 3 finales, audio, UI y guardado.</p></div>
   </div>
 
-  <div class="flag crit">
-    <span class="lbl">Verificado, y es el dato más importante del documento</span>
-    <p><strong>El juego nunca se ha ejecutado en un teléfono.</strong> Todas las verificaciones registradas son en PC sin ventana. Se llevan casi cuatro meses construyendo para Android sin un solo arranque en un dispositivo Android, sin <code>export_presets.cfg</code>, sin modo de estiramiento y sin orientación bloqueada.</p>
-    <p>El primer export no será un trámite: será el descubrimiento de una lista de problemas de interfaz, rendimiento y entrada que nadie ha presupuestado. Debería ocurrir <strong>cuanto antes</strong>, aunque el juego sólo sea un cuadrado moviéndose.</p>
+  <div class="flag">
+    <span class="lbl">Resuelto el 6 dic 2026: el juego corre en un teléfono</span>
+    <p>El v2 lo señalaba como el dato más importante del documento: casi cuatro meses construyendo para Android sin un solo arranque en Android. Desde el <strong>6 dic 2026</strong> el APK está instalado en el teléfono del desarrollador, con <code>export_presets.cfg</code>, escalado <code>canvas_items</code> + <code>expand</code> (RT-10) y <code>Tests/</code> fuera del paquete (RT-15).</p>
+    <p>Lo que queda es la <strong>tarea 5.5</strong>: medir ahí el escalado, el joystick, el combate en grupo y el presupuesto de fotograma con 4, 10 y 20 infectados. Hasta entonces, ningún número de rendimiento de este documento está validado en dispositivo.</p>
   </div>
 
   <div class="note">
@@ -541,7 +578,7 @@ InputManager (autoload) ... único puente entre entrada y jugabilidad</pre></div
 
   <div class="note">
     <span class="lbl">Velocidad histórica</span>
-    <p>22 commits en 110 días, con meses de dos y tres commits. Ésa es la velocidad real verificable y es la única base honesta para proyectar lo que queda —que es el 95 % del trabajo.</p>
+    <p>34 commits en 195 días. En septiembre eran 22 en 110, con meses de dos y tres commits; de septiembre a diciembre el código pasó de 190 a 2534 líneas de producción y 3450 de pruebas. Ésa es la velocidad real verificable y la única base honesta para proyectar lo que queda, que sigue siendo la mayor parte del trabajo: todo el contenido.</p>
     <p>No es una crítica: es un dato de planificación. Cualquier calendario que asuma una velocidad mayor sin explicar qué va a cambiar es un calendario de deseos.</p>
   </div>
 </section>
@@ -570,11 +607,11 @@ InputManager (autoload) ... único puente entre entrada y jugabilidad</pre></div
     <p>La buena noticia es que el diseño probablemente no toca ese techo: de 4 a 10 infectados por zona queda muy lejos. Pero <strong>las oleadas de 15–20 hay que prototiparlas en el teléfono antes de diseñarlas.</strong></p>
   </div>
 
-  <h4>Configuración pendiente de decidir</h4>
-  <p><code>project.godot</code> no define modo de estiramiento, relación de aspecto, orientación, icono ni pantalla de arranque. Sólo hay <code>1280 × 720</code>. Hace falta cerrar: orientación (presumiblemente apaisado bloqueado), <code>canvas_items</code> con <code>expand</code>, rango de aspectos soportados (18:9, 19,5:9, 20:9 y tablets), zonas seguras y muescas, y el comportamiento en el modo borde a borde forzado de Android 16.</p>
+  <h4>Configuración de pantalla</h4>
+  <p>Cerrado el 2 dic 2026 (RT-10): <code>canvas_items</code> con <code>expand</code> sobre <code>1280 × 720</code>. El <code>expand</code> es decisión del desarrollador y no se reabre: el mapa fuera del alcance del jugador será oscuro, así que una pantalla más ancha enseña más oscuridad, no más información, y no hay multijugador que desequilibrar. La orientación queda en el apaisado por defecto del motor. Siguen sin cerrar: icono, pantalla de arranque, zonas seguras y muescas, y el borde a borde forzado de Android 16 (RT-51 recoge lo que exige Google Play antes de publicar).</p>
 
   <h4>Controles táctiles</h4>
-  <p>Hoy sólo existe el joystick. El diseño pide agacharse, correr, interactuar, linterna, inventario y posiblemente lanzar objetos. Falta el esquema completo: cuántos botones, dónde, tamaño mínimo de 48 dp, qué ocupa el pulgar derecho, y <strong>qué porcentaje de pantalla tapan las manos en un juego cuya mecánica es ver poco</strong>. Faltan también opción para zurdos, joystick reposicionable y vibración háptica.</p>
+  <p>Hoy sólo existe el joystick, que ya se suelta solo al perder el foco, pausar u ocultarse (RT-09, RT-21). El diseño pide agacharse, correr, interactuar, linterna, inventario y, desde la decisión del 8 dic 2026, <strong>atacar a corta distancia y apuntar o disparar a larga</strong>. Falta el esquema completo: cuántos botones, dónde, tamaño mínimo de 48 dp, qué ocupa el pulgar derecho, y <strong>qué porcentaje de pantalla tapan las manos en un juego cuya mecánica es ver poco</strong>. Los dos primeros botones (correr y agacharse) se diseñan en la tarea 10.4 del Hito 010 y fijan el patrón para los demás. Faltan también opción para zurdos, joystick reposicionable y vibración háptica.</p>
 
   <div class="flag">
     <span class="lbl">El joystick invade la zona de gestos del sistema</span>
@@ -797,14 +834,14 @@ InputManager (autoload) ... único puente entre entrada y jugabilidad</pre></div
 
   <h4>Inmediato · lo que va antes que cualquier otra cosa</h4>
   <ol class="steps">
-    <li><span class="sid">01</span><span class="sbody"><strong>Exportar a un teléfono real, aunque sea un cuadrado moviéndose.</strong> Casi cuatro meses sin un solo arranque en Android es el riesgo más grande y más barato de eliminar del proyecto.</span></li>
+    <li><span class="sid">01</span><span class="sbody"><strong>Exportar a un teléfono real.</strong> <em>Hecho el 6 dic 2026.</em> Instalado con <code>export_presets.cfg</code> y escalado <code>canvas_items</code> + <code>expand</code>. Medirlo (tarea 5.5) sigue pendiente.</span></li>
     <li><span class="sid">02</span><span class="sbody"><strong>Confirmar los plazos vigentes de Google Play</strong> en la documentación oficial, y decidir el tipo de cuenta.</span></li>
-    <li><span class="sid">03</span><span class="sbody"><strong>Fijar la velocidad del jugador</strong> probándola en dispositivo. Todos los números de la IA se calibran contra ella.</span></li>
-    <li><span class="sid">04</span><span class="sbody"><strong>Añadir la capa de navegación al TileSet</strong> y comprobar con un agente de prueba que un cuadrado rodea un muro.</span></li>
+    <li><span class="sid">03</span><span class="sbody"><strong>Fijar la velocidad del jugador.</strong> <em>Hecho el 9 sep 2026:</em> 180 px/s caminando. Todos los números de la IA se calibraron contra ella.</span></li>
+    <li><span class="sid">04</span><span class="sbody"><strong>Capa de navegación.</strong> <em>Hecho el 9 sep 2026</em> y superado el 16 sep: la malla se hornea en ejecución con la holgura del cuerpo (Bloque 1.5).</span></li>
   </ol>
 
   <h4>Fase A · Cerrar el bucle jugable</h4>
-  <p>Los ocho pasos del blueprint de infectados, en orden: terreno navegable, el cuerpo, movimiento, primer cerebro tosco, los ojos, el medidor de agitación, consecuencia (vida y daño), y las tres fases como datos. Después: ruido y sigilo, evidencia recogible y zona de escape.</p>
+  <p>Los ocho pasos del blueprint de infectados están <strong>cerrados (Hito 009, 13 nov 2026)</strong> y endurecidos por tres lotes del Red Team en diciembre. Lo que sigue, en orden: <strong>Hito 010</strong>, ruido y sigilo completo (correr y agacharse, ruido, oído del infectado, botones táctiles y teclado en PC); <strong>Hito 011</strong>, evidencia recogible y zona de escape; y después el combate decidido el 8 dic.</p>
   <p>Al terminar esta fase existe por primera vez el bucle completo del juego: explorar, recoger, arriesgar, evitar, escapar.</p>
 
   <h4>Fase B · Un capítulo jugable de verdad</h4>
@@ -815,7 +852,7 @@ InputManager (autoload) ... único puente entre entrada y jugabilidad</pre></div
 
   <div class="flag">
     <span class="lbl">Lo que falta para poder poner fechas</span>
-    <p>No existe un inventario numérico del contenido a producir: cuántas habitaciones, cuántos sprites y cuántos fotogramas por sprite, cuántas piezas de evidencia, cuántas palabras de texto, cuántos minutos de audio. Sin ese inventario <strong>cualquier calendario es una invención</strong>, y con una velocidad histórica de 190 líneas de código en 15 semanas, la invención sería muy optimista.</p>
+    <p>No existe un inventario numérico del contenido a producir: cuántas habitaciones, cuántos sprites y cuántos fotogramas por sprite, cuántas piezas de evidencia, cuántas palabras de texto, cuántos minutos de audio. Sin ese inventario <strong>cualquier calendario es una invención</strong>, y aun con la velocidad de otoño de 2026 (unas 2400 líneas de producción en 28 semanas) la invención sería optimista.</p>
     <p>Ese inventario es probablemente la tarea de planificación más útil que queda pendiente.</p>
   </div>
 
@@ -831,12 +868,14 @@ InputManager (autoload) ... único puente entre entrada y jugabilidad</pre></div
   <div class="scroller"><table>
     <thead><tr><th>Riesgo</th><th>Gravedad</th><th>Mitigación</th></tr></thead>
     <tbody>
-      <tr><td>Nunca se ha ejecutado en un teléfono</td><td class="t bad">Crítico</td><td>Exportar esta semana, aunque el juego esté vacío</td></tr>
+      <tr><td>Nunca se había ejecutado en un teléfono</td><td class="t good">Resuelto · 6 dic 2026</td><td>Instalado. Queda medir (tarea 5.5)</td></tr>
+      <tr><td>El combate reabre la IA y los controles</td><td class="t mid">Medio</td><td>Decidido el 8 dic 2026. Se diseña después del 011, con el bucle de sigilo cerrado, para no equilibrar dos cosas a la vez</td></tr>
+      <tr><td>Rendimiento con 15–20 infectados sin medir en dispositivo</td><td class="t mid">Medio</td><td>En PC: 1,3–1,9 ms con 20. Tarea 5.5 con <code>mostrar_vision</code> apagado</td></tr>
       <tr><td>Pérdida del archivo de firma</td><td class="t bad">Crítico e irreversible</td><td>Activar la firma gestionada por Play desde la primera subida y respaldar el archivo fuera del equipo</td></tr>
       <tr><td>El sigilo táctil no se siente bien</td><td class="t bad">Crítico</td><td>Prototipar en teléfono antes que arte y narrativa</td></tr>
       <tr><td>La estética exige lo que el hardware castiga</td><td class="t bad">Alto</td><td>Decidir las alternativas antes de producir arte</td></tr>
       <tr><td>El alcance crece sin control</td><td class="t bad">Alto</td><td>Inventario de contenido cerrado y orden de recorte escrito</td></tr>
-      <tr><td>Sustituir el desarrollo por la planificación</td><td class="t bad">Alto</td><td>Hay ~70 KB de documentos frente a 190 líneas de código. Este documento debería ser el último de planificación antes de volver al editor</td></tr>
+      <tr><td>Sustituir el desarrollo por la planificación</td><td class="t mid">Vigilado</td><td>En septiembre había ~70 KB de documentos frente a 190 líneas de código; en diciembre, 2400 de producción y 3000 de pruebas. Se corrigió escribiendo código. Esta revisión no añade planificación: reconcilia</td></tr>
       <tr><td>Diseño dependiente del audio en una plataforma silenciosa</td><td class="t mid">Alto</td><td>Redundancia visual completa, no opcional</td></tr>
       <tr><td>La app se pudre si se deja de mantener</td><td class="t mid">Alto</td><td>Publicar contrae una obligación anual indefinida. Asumirlo o no publicar</td></tr>
       <tr><td>Calor y batería en sesiones largas</td><td class="t mid">Medio</td><td>Ningún presupuesto de fotograma lo captura. Medirlo en dispositivo</td></tr>
@@ -852,7 +891,7 @@ InputManager (autoload) ... único puente entre entrada y jugabilidad</pre></div
 <section id="s21">
   <span class="sec-num">21</span>
   <h3>Decisiones abiertas</h3>
-  <p class="lead">Ninguna de estas está cerrada. Cada una bloquea trabajo real, y aplazarlas tiene coste.</p>
+  <p class="lead">Tres están cerradas desde el v2 (4, 12 y 14) y la 11 está a medias. Las demás siguen abiertas, cada una bloquea trabajo real y aplazarlas tiene coste.</p>
 
   <div class="scroller"><table>
     <thead><tr><th>#</th><th>Decisión</th><th>Qué bloquea</th></tr></thead>
@@ -860,17 +899,17 @@ InputManager (autoload) ... único puente entre entrada y jugabilidad</pre></div
       <tr><td class="n">1</td><td>Título definitivo y su relación con la palabra «zombies»</td><td>Ficha de tienda, identificador de paquete, marca</td></tr>
       <tr><td class="n">2</td><td>Identificador de paquete definitivo</td><td class="t bad">Irreversible tras publicar</td></tr>
       <tr><td class="n">3</td><td>Modelo de monetización y precio por región</td><td>Dónde va el muro de pago, duración del juego</td></tr>
-      <tr><td class="n">4</td><td>¿Existe combate, sí o no?</td><td>IA, controles táctiles, equilibrio, promesa al jugador</td></tr>
+      <tr><td class="n">4</td><td>¿Existe combate, sí o no?</td><td class="t good">Cerrada · 8 dic 2026. Sí: a corta y a larga distancia, sin ser un shooter. Cambia la IA (vida del infectado), los botones y el equilibrio</td></tr>
       <tr><td class="n">5</td><td>Alcance de la v1.0: ¿qué capítulos y qué finales?</td><td>Todo el calendario</td></tr>
       <tr><td class="n">6</td><td>¿El Modo Survival está en la v1.0 o se corta?</td><td>Alcance</td></tr>
       <tr><td class="n">7</td><td>¿Se abre página de Steam como instrumento de medición?</td><td>Estrategia de audiencia, 100 USD</td></tr>
       <tr><td class="n">8</td><td>Idioma base y idiomas de la ficha</td><td>Descubrimiento por país, volumen de traducción</td></tr>
       <tr><td class="n">9</td><td>Origen del arte: propio, encargado, packs o generado</td><td>Calendario, presupuesto, coherencia visual</td></tr>
       <tr><td class="n">10</td><td>Duración objetivo de la partida completa</td><td class="t mid">Es una decisión económica por la ventana de reembolso</td></tr>
-      <tr><td class="n">11</td><td>Orientación, aspectos soportados y esquema de control táctil</td><td>Toda la interfaz</td></tr>
-      <tr><td class="n">12</td><td>¿Android exclusivo, o se preserva la vía PC?</td><td>El soporte de teclado se eliminó deliberadamente del InputManager</td></tr>
+      <tr><td class="n">11</td><td>Orientación, aspectos soportados y esquema de control táctil</td><td class="t mid">Estiramiento cerrado el 2 dic 2026; el esquema de botones se fija en el Hito 010</td></tr>
+      <tr><td class="n">12</td><td>¿Android exclusivo, o se preserva la vía PC?</td><td class="t good">Cerrada · 8 dic 2026. El InputManager lee teclado además del joystick desde la 10.1: se prueba en PC y la vía PC queda abierta</td></tr>
       <tr><td class="n">13</td><td>Licencia del repositorio y si sigue público al lanzar</td><td>Propiedad intelectual</td></tr>
-      <tr><td class="n">14</td><td>Velocidad del jugador</td><td>Todos los números de la IA</td></tr>
+      <tr><td class="n">14</td><td>Velocidad del jugador</td><td class="t good">Cerrada · 9 sep 2026. 180 px/s caminando</td></tr>
     </tbody>
   </table></div>
 </section>
@@ -889,6 +928,7 @@ InputManager (autoload) ... único puente entre entrada y jugabilidad</pre></div
       <tr><td>Decisiones técnicas con fecha y motivo</td><td><code>dev_log.md</code></td></tr>
       <tr><td>Hitos y progreso declarado</td><td><code>docs/bitacora.md</code></td></tr>
       <tr><td>Reglas de trabajo con IA</td><td><code>AGENT.md</code></td></tr>
+      <tr><td>Hallazgos del Red Team y entregas del Fix</td><td><code>docs/red-team/</code></td></tr>
     </tbody>
   </table></div>
 
@@ -899,16 +939,24 @@ InputManager (autoload) ... único puente entre entrada y jugabilidad</pre></div
   </div>
 
   <div class="note">
-    <span class="lbl">Documentos que quedan desactualizados con este v2</span>
-    <p>El dev dashboard sigue diciendo «de la nada a Steam» y fija el alcance en «Capítulo 1 + Demo». <code>AGENT.md</code> describe carpetas <code>src/</code> y <code>assets/</code> en la raíz que no existen. Y la bitácora declara ≈40 % de progreso y marca el spawn como pendiente cuando ya está cerrado.</p>
-    <p>Ninguno es urgente, pero conviene reconciliarlos para que no contradigan a este documento.</p>
+    <span class="lbl">Reconciliación del 8 dic 2026</span>
+    <p>El dashboard, la bitácora, el roadmap, el blueprint y <code>AGENT.md</code> §3 se actualizaron el mismo día que esta revisión, con el mismo estado medido. Desde ahora, cuando un hito se cierra, estos documentos se tocan en el mismo commit que el <code>dev_log.md</code>.</p>
   </div>
 
-  <blockquote>Y una última cosa, que es la más importante de todo el documento: hay unos 70 KB de documentación de diseño frente a 190 líneas de código. El riesgo real de este proyecto no es el burnout ni el mercado — es sustituir el desarrollo por la planificación y terminar con un GDD excelente sobre un juego que no existe. Este documento debería ser el último de planificación antes de volver al editor.</blockquote>
+  <h4>Historial de revisiones</h4>
+  <div class="scroller"><table>
+    <thead><tr><th>Versión</th><th>Fecha</th><th>Qué cambia</th></tr></thead>
+    <tbody>
+      <tr><td class="n">2.0</td><td class="n">7 sep 2026</td><td>Documento completo. Sustituye al v1 en diseño, técnica y negocio.</td></tr>
+      <tr><td class="n">2.1</td><td class="n">8 dic 2026</td><td>Reconciliación con el Hito 009 cerrado: estado de mecánicas (§4), valores en código de las fases (§5), árbol y convenciones reales (§9), métricas medidas y teléfono (§10), pantalla y botones (§11), hoja de ruta hacia los Hitos 010 y 011 (§19), riesgos (§20) y tres decisiones cerradas: combate a corta y larga distancia, teclado en el InputManager y velocidad del jugador (§21).</td></tr>
+    </tbody>
+  </table></div>
+
+  <blockquote>Cuando se escribió el v2 había unos 70 KB de documentación de diseño frente a 190 líneas de código, y el riesgo real era sustituir el desarrollo por la planificación. Tres meses después hay 2400 líneas de producción, 3000 de pruebas y un juego instalado en un teléfono: el riesgo se corrigió escribiendo código. La regla sigue en pie: ningún documento nuevo de planificación antes del siguiente hito jugable. Éste sólo pone al día lo que ya existe.</blockquote>
 </section>
 
 <footer>
-  <span>Antesala Zombies 2032 · GDD v2.0 · 7 sep 2026</span>
+  <span>Antesala Zombies 2032 · GDD v2.1 · 8 dic 2026</span>
   <span>El mundo aún no lo sabe… pero ya empezó</span>
 </footer>
 

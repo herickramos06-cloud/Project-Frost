@@ -137,13 +137,13 @@
   <header class="doc-head">
     <p class="eyebrow">Project Frost · Documento de arquitectura</p>
     <h1>Blueprint IA de Infectados</h1>
-    <p class="subtitle">Diseño conceptual del sistema de comportamiento: dos capas superpuestas, la fase de infección que define qué es cada criatura y el círculo de estados que define qué hace. Ninguna línea de código escrita.</p>
+    <p class="subtitle">Diseño conceptual del sistema de comportamiento: dos capas superpuestas, la fase de infección que define qué es cada criatura y el círculo de estados que define qué hace. Escrito sin una línea de código; implementado entre el 9 sep y el 13 nov de 2026 (Hito 009) y endurecido por tres lotes del Red Team en diciembre.</p>
     <dl class="meta">
-      <div><dt>Estado</dt><dd>4 de 9 pasos</dd></div>
+      <div><dt>Estado</dt><dd>8 de 8 pasos · Hito 009 cerrado</dd></div>
       <div><dt>Hito destino</dt><dd>009 · Infectado</dd></div>
       <div><dt>Arquitectura</dt><dd>Fase + agitación</dd></div>
-      <div><dt>Último cerrado</dt><dd>Paso 3 · 14 sep</dd></div>
-      <div><dt>Decisiones</dt><dd>8 de 8 cerradas</dd></div>
+      <div><dt>Último cerrado</dt><dd>Paso 7 · 13 nov</dd></div>
+      <div><dt>Decisiones</dt><dd>8 cerradas · 2 abiertas (010)</dd></div>
     </dl>
   </header>
 
@@ -164,7 +164,7 @@
           <tr><td>Capas de navegación del TileSet</td><td>Añadida el 9 sep, polígono en el tile de suelo</td><td class="tag good">Resuelto</td></tr>
           <tr><td>Suelo pintado bajo los muros</td><td>Las 123 celdas borradas el 6 sep</td><td class="tag good">Resuelto</td></tr>
           <tr><td>Capas de oclusión</td><td>0</td><td class="tag mid">Afecta a visión y luz futuras</td></tr>
-          <tr><td><code>InputManager</code></td><td>Sólo joystick del Player</td><td class="tag bad">No usarlo para IA</td></tr>
+          <tr><td><code>InputManager</code></td><td>Joystick y teclado del Player desde la 10.1; entrega intenciones, no modos</td><td class="tag bad">No usarlo para IA</td></tr>
           <tr><td>Grupos de nodos</td><td><code>infected</code> y <code>player</code>, desde el 14 sep</td><td class="tag good">En uso</td></tr>
         </tbody>
       </table>
@@ -571,7 +571,7 @@
   <section>
     <span class="sec-num">09 — Pasos</span>
     <h2>El orden de construcción</h2>
-    <p class="sec-note">Ocho pasos. Cada uno con su prueba de que funciona: si no la pasa, no se avanza al siguiente. El Paso 0 quedó validado el 9 de septiembre.</p>
+    <p class="sec-note">Ocho pasos, los ocho cerrados entre el 9 sep y el 13 nov de 2026. Cada uno con su prueba de que funciona: si no la pasaba, no se avanzaba al siguiente. Los pasos 8 y 9 son lo que viene: el oído (Hito 010) y, tras el 011, el combate decidido el 8 dic.</p>
 
     <div class="paso">
       <div class="paso-n"><b>0</b><span class="settled">Hecho · 9 sep</span></div>
@@ -647,50 +647,62 @@
     </div>
 
     <div class="paso">
-      <div class="paso-n"><b>4</b><span>Los ojos</span></div>
+      <div class="paso-n"><b>4</b><span class="settled">Hecho · 16–21 sep</span></div>
       <div>
         <h3>Que el sigilo empiece a existir</h3>
         <p>Tres cosas, en este orden y probando entre medias: <strong>línea de visión</strong> con raycast contra los muros, después el <strong>cono</strong> más el radio corto de 360°, y por último la <strong>detección de movimiento</strong>.</p>
-        <div class="ok"><b>Funciona si</b>Esconderte tras un muro te salva. Rodearlo por detrás a distancia te salva. Y quedarte completamente inmóvil dentro de su cono te salva — pero moverte un poco te delata.</div>
+        <div class="ok"><b>Verificado</b>Línea de visión (3.1a, 16 sep), los dos rayos laterales a la silueta (3.1b), el cono de 120° con alcance corto (3.2, 18 sep) y la detección por movimiento (3.3, 21 sep). Esconderte tras un muro te salva, rodearlo por detrás te salva, y quedarte inmóvil fuera del alcance corto te salva: asomar un hombro te delata.</div>
       </div>
     </div>
 
     <div class="paso">
-      <div class="paso-n"><b>5</b><span>La aguja</span></div>
+      <div class="paso-n"><b>5</b><span class="settled">Hecho · 21 sep</span></div>
       <div>
         <h3>Escalada gradual en vez de interruptor</h3>
         <p>Añadir el medidor de agitación con su decaimiento, los umbrales que disparan cada conducta, y la cuarta conducta: <strong>Alerta</strong>, que hasta ahora no existía.</p>
         <p>Es el paso que convierte una IA de encendido y apagado en algo que se enciende poco a poco.</p>
-        <div class="ok"><b>Funciona si</b>Ya no oscila entre conductas cuando estás justo en el límite del radio. Y estando en Alerta, quedarte quieto hace que la aguja baje y se rinda; moverte hace que suba y te persiga.</div>
+        <div class="ok"><b>Verificado</b>El medidor de agitación con su decaimiento por fase y la cuarta conducta, Alerta. Ya no oscila en el borde del cono. Afinado en diciembre: al rendirse olvida el sitio y se le ve calmarse deambulando (RT-04), en vez de plantarse donde te vio.</div>
       </div>
     </div>
 
     <div class="paso">
-      <div class="paso-n"><b>6</b><span>Consecuencia</span></div>
+      <div class="paso-n"><b>6</b><span class="settled">Hecho · Bloque 4</span></div>
       <div>
         <h3>Que alcanzarte signifique algo</h3>
         <p>Vida del jugador, zona de detección de daño con recarga, muerte y reaparición. Y aquí toca arreglar la deuda que ya tenemos anotada: <strong>la cámara resuelve su objetivo una sola vez</strong> y se queda apuntando al Player destruido.</p>
-        <div class="ok"><b>Funciona si</b>Mueres y reapareces tres veces seguidas sin que la cámara se pierda ni la consola tire errores de instancia liberada.</div>
+        <div class="ok"><b>Verificado</b>Tres vidas seguidas sin que la cámara se pierda ni la consola tire errores (RT-06, RT-16: 38 comprobaciones). En diciembre ganó 3 s de protección al reaparecer con parpadeo provisional, el temporizador de golpe que corre siempre (RT-18) y la distancia de contacto de 40 px para que tres infectados no se apilen encima (RT-19).</div>
       </div>
     </div>
 
     <div class="paso">
-      <div class="paso-n"><b>7</b><span>Las tres fases</span></div>
+      <div class="paso-n"><b>7</b><span class="settled">Hecho · 4–13 nov</span></div>
       <div>
         <h3>Alteración, Hostilidad, Adaptación</h3>
         <p>Sacar todos los números a un Resource y crear los tres perfiles. La tabla de aparición por capítulo decide cuál recibe cada infectado al nacer.</p>
         <p>Ningún código nuevo de IA. Sólo datos y el techo de conducta por fase.</p>
-        <div class="ok"><b>Funciona si</b>Un Alteración no te persigue por mucho ruido que hagas — se pone nervioso, investiga y se va. Y un Adaptación te sigue insistiendo mucho después de haberlo perdido.</div>
+        <div class="ok"><b>Verificado</b><code>InfectedProfile</code> con tres <code>.tres</code>, techo de conducta (Alteración topa en Alerta; el techo «sólo Rutina» sirve para infectados dormidos), perfil inyectado al nacer desde <code>world.gd</code> y tabla de aparición ponderada (10 000 tiradas: 50,0 / 30,1 / 19,9 %). Un Alteración investiga y se va; un Adaptación insiste 20 s. Los valores fuera de rango de un perfil se sustituyen con aviso (RT-32).</div>
       </div>
     </div>
 
     <div class="paso">
-      <div class="paso-n"><b>8</b><span>Después</span></div>
+      <div class="paso-n"><b>8</b><span>Hito 010 · en curso</span></div>
       <div>
-        <h3>Lo que viene cuando el sigilo ya se siente bien</h3>
-        <p>Oído y sistema de ruido, que dependen del Hito 010 del roadmap. Contagio de agitación entre infectados vecinos. Y las oleadas de quince o veinte para la secuencia de escape, con cerebro completo sólo en los más cercanos.</p>
+        <h3>Oído y ruido: el segundo sentido</h3>
+        <p>Es el siguiente paso acordado el 8 dic 2026, y el 009 lo dejó preparado. La conducta de Alerta con memoria ya hace lo que un ruido necesita: ir al sitio, investigarlo y olvidarlo. Oír es, por tanto, <strong>escribir la memoria con el origen del ruido y subir la agitación</strong>; no hace falta tocar las conductas.</p>
+        <p>Dónde encaja: una función <code>_oir()</code> junto a <code>_percibir()</code>, que sigue siendo el único punto del script que sabe que el Player existe. El Player expone cuánto ruido hace (0 agachado o quieto, 1 caminando, 3 corriendo) con el mismo patrón que <code>media_silueta()</code> e <code>is_protected()</code>: el infectado pregunta, el Player no sabe de infectados. El perfil de fase gana las dos columnas que le faltaban del GDD: radio de escucha (64 · 96 · 160 px) y umbral de ruido (3 · 1 · 1), así que Alteración sólo oye correr.</p>
+        <p><strong>Dos decisiones del desarrollador antes de escribirlo</strong> (sección 10): si el oído atraviesa muros, y si el ruido sostenido puede encender Persecución sin verte. Las recomendaciones del DEV son sí y no, respectivamente.</p>
+        <div class="ok"><b>Funciona si</b>Correr junto a un muro con un Hostilidad al otro lado lo pone en Alerta y lo trae al sitio sin que te haya visto. Agachado a 70 px de un Alteración, nada. Y la medición del roadmap: corriendo a 320 px/s en campo abierto se le abre distancia a un Hostilidad por primera vez.</div>
+      </div>
+    </div>
+
+    <div class="paso">
+      <div class="paso-n"><b>9</b><span>Después del 011</span></div>
+      <div>
+        <h3>Lo que viene cuando el bucle entero exista</h3>
+        <p><strong>Vida del infectado y reacción al golpe.</strong> Nuevo desde la decisión del 8 dic 2026: hay combate a corta y a larga distancia, sin convertir el juego en un shooter. El infectado tendrá que poder recibir daño, acusarlo y, según la fase, retroceder o enfurecerse. Es lo que más cambia de este blueprint y se diseña con el sigilo ya cerrado, para no equilibrar dos cosas a la vez.</p>
+        <p>Contagio de agitación entre infectados vecinos. Y las oleadas de quince o veinte para la secuencia de escape, con cerebro completo sólo en los más cercanos; el límite real se mide en el teléfono (tarea 5.5), no se adivina.</p>
         <p><b>La patrulla ya no está aquí:</b> se adelantó a la tarea 3.3a el 18 de septiembre. Sin ella, la detección por movimiento de 3.3 no tendría ocasión de usarse — contra un infectado parado nunca hace falta congelarse, basta con no entrar en su cono.</p>
-        <div class="ok"><b>Antes de empezar el paso 8</b>Un solo infectado tiene que sentirse correcto persiguiéndote por un pasillo. Si eso no está, nada de lo de arriba se puede equilibrar.</div>
+        <div class="ok"><b>Antes de empezar el paso 9</b>El Hito 011 cerrado: una pieza de evidencia recogible y una salida. Hasta entonces, el combate es una decisión escrita, no una tarea.</div>
       </div>
     </div>
   </section>
@@ -698,7 +710,7 @@
   <section>
     <span class="sec-num">10 — Decisiones</span>
     <h2>Lo que tienes que decidir tú</h2>
-    <p class="sec-note">Las ocho están cerradas. Conviene reflejar en el GDD la relación entre las dos capas, que el documento describe por separado sin decir cómo se combinan.</p>
+    <p class="sec-note">Las ocho originales están cerradas y el GDD v2 ya describe la relación entre las dos capas (§05). Las dos nuevas son del oído del Hito 010 y las decide el desarrollador antes de la tarea 10.3.</p>
 
     <div class="decision closed">
       <span class="dnum">1</span>
@@ -793,13 +805,32 @@
         <h3>¿Se puede escapar de verdad?<span class="settled">Absorbida</span></h3>
         <p>¿El infectado se rinde del todo y vuelve a su rutina, o mantiene una vigilancia elevada de la zona?</p>
         <span class="rec final"><b>Resuelta por el medidor de agitación</b>La decisión 5 la responde sola: escapas, pero lo dejas encendido mientras su agitación decae. No hay que diseñar una vigilancia residual aparte — es lo que hace el medidor por su propia naturaleza. La velocidad de decaimiento se convierte en la perilla que decide cuánto cuesta escapar.</span>
+        <p><em>Afinado por el Red Team en diciembre:</em> al rendirse olvida el sitio y se calma a la vista deambulando (RT-04), la Búsqueda ronda el sitio donde te perdió a lo que alcanza su vista (RT-25), y la caza termina al matarte: los que te mataron no se quedan rondando el punto de reaparición.</p>
+      </div>
+    </div>
+
+    <div class="decision">
+      <span class="dnum">9</span>
+      <div>
+        <h3>¿El oído atraviesa muros?<span class="settled">Abierta · Hito 010</span></h3>
+        <p>La vista se corta con un rayo contra la capa Mundo. Si el oído hiciera lo mismo, sería una segunda vista con otro radio y no aportaría una sensación nueva.</p>
+        <span class="rec"><b>Recomendación del DEV</b>Que sí, sin rayo y con atenuación por distancia. Es lo que lo distingue de la vista y lo que hace peligroso correr por un pasillo con algo al otro lado de la pared. Si en el teléfono se siente injusto, el radio de escucha es un número en el perfil.</span>
+      </div>
+    </div>
+
+    <div class="decision">
+      <span class="dnum">10</span>
+      <div>
+        <h3>¿El ruido sostenido enciende Persecución sin verte?<span class="settled">Abierta · Hito 010</span></h3>
+        <p>Hoy la agitación a 1,0 pasa de Alerta a Persecución. Si oír pudiera llevarla hasta ahí, correr al lado de un Hostilidad que no te ve lo pondría a perseguirte a ciegas.</p>
+        <span class="rec"><b>Recomendación del DEV</b>Que no: el ruido tope la agitación por debajo de 1,0, así que te investiga en Alerta y sólo te caza si te ve. Respeta el círculo del GDD («oye algo → Alerta») y mantiene la vista como único disparador de la caza. Si se quiere que el ruido sostenido sí escale, es un tope numérico, no otra arquitectura.</span>
       </div>
     </div>
   </section>
 
   <footer>
     <span>Project Frost · Blueprint IA de Infectados</span>
-    <span>8 decisiones cerradas · 8 pasos definidos</span>
+    <span>8 pasos cerrados · 8 decisiones cerradas · 2 abiertas para el 010 · actualizado el 8 dic 2026</span>
   </footer>
 
 </div>

@@ -1,12 +1,29 @@
 extends CharacterBody2D
-## Controla el movimiento top-down del jugador en 8 direcciones.
+## Controla el movimiento top-down del jugador en 8 direcciones, con tres modos
+## de marcha: agachado, caminando y corriendo (tarea 10.1).
+##
+## La dirección y la intención de correr o agacharse llegan sólo por el
+## InputManager: el Player no sabe si vienen del teclado, del joystick o de un
+## botón táctil. Lo que sí decide el Player es qué modo resulta de esas
+## intenciones (ver _resolver_modo()).
 
 ## Emitida cuando el jugador muere. World la escucha para gestionar la
 ## reaparición (crea un Player nuevo, protegido, en el punto de reaparición).
 signal player_died
 
-## Velocidad en píxeles por segundo. Editable desde el inspector.
-@export var speed: float = 180.0
+## Modos de marcha (GDD v2 §4). Sólo uno a la vez, resuelto en cada paso de física.
+enum MoveMode { CROUCH, WALK, RUN }
+
+## Las tres velocidades viven aquí y en ningún otro sitio, en píxeles por segundo.
+## Los valores son los del GDD v2 §4, pendientes de afinar en el teléfono.
+##
+## Velocidad caminando, el modo por defecto.
+@export_range(0.0, 1000.0, 1.0, "or_greater") var speed: float = 180.0
+## Velocidad agachado: el modo lento y, desde la tarea 10.2, silencioso.
+@export_range(0.0, 1000.0, 1.0, "or_greater") var crouch_speed: float = 90.0
+## Velocidad corriendo: la huida. Abre distancia a un Hostilidad (220 px/s),
+## pero desde la tarea 10.2 hará ruido.
+@export_range(0.0, 1000.0, 1.0, "or_greater") var run_speed: float = 320.0
 
 ## Grupo por el que los infectados localizan al jugador.
 ## Un grupo en lugar de una ruta escrita a mano: el infectado no necesita saber
@@ -20,6 +37,8 @@ const GROUP: StringName = &"player"
 const PARPADEO_PERIODO: float = 0.2
 ## Opacidad del sprite en la fase «apagada» del parpadeo.
 const PARPADEO_ALFA: float = 0.35
+
+var _move_mode: MoveMode = MoveMode.WALK
 
 @onready var _colision: CollisionShape2D = $CollisionShape2D
 @onready var _health: Node = $HealthComponent
@@ -36,6 +55,12 @@ func _ready() -> void:
 	if not (_colision.shape is CircleShape2D):
 		push_warning("Player: el cuerpo no es un círculo, así que su silueta cambia según desde dónde se le mire y la línea de visión del infectado la medirá mal.")
 
+	# Tres números que sólo tienen sentido ordenados. Si se desordenan al
+	# afinarlos (agachado más rápido que caminando, correr más lento) no se rompe
+	# nada: los modos pierden su razón de ser y el juego se siente mal.
+	if not (0.0 < crouch_speed and crouch_speed < speed and speed < run_speed and is_finite(run_speed)):
+		push_warning("Player: las velocidades deben cumplir 0 < agachado < caminar < correr, y son %s · %s · %s." % [str(crouch_speed), str(speed), str(run_speed)])
+
 	_health.died.connect(_on_died)
 
 
@@ -44,11 +69,44 @@ func _process(_delta: float) -> void:
 
 
 func _physics_process(_delta: float) -> void:
-	# Lee el vector unificado de movimiento a través del InputManager global
-	var direction := InputManager.get_move_direction()
-
-	velocity = direction * speed
+	_move_mode = _resolver_modo()
+	velocity = InputManager.get_move_direction() * _velocidad_de(_move_mode)
 	move_and_slide()
+
+
+## El modo de marcha de ahora mismo. Lo leerán el ruido (tarea 10.2) y el
+## indicador (10.5). Se conserva aunque esté quieto: agachado y quieto sigue
+## agachado; cuánto ruido hace quien no se mueve lo decide la 10.2.
+func move_mode() -> MoveMode:
+	return _move_mode
+
+
+## Qué modo resulta de lo que pide el jugador. Prioridad: correr > agacharse > caminar.
+##
+## Correr gana porque es la huida: quien lo pide lo pide en peligro, y un botón
+## de huir que no responde es lo peor que puede pasar en un juego de sigilo.
+## Además, si agacharse acaba siendo un interruptor en el táctil (recomendación
+## para la 10.4), es la única prioridad que deja huir sin quitarlo antes. Al
+## soltar correr, si sigue pidiendo agacharse, vuelve a agacharse.
+##
+## Aquí se añadirá lo que impida un modo (aguante, un conducto donde no cabe de
+## pie): es el Player quien sabe si puede, no la entrada.
+func _resolver_modo() -> MoveMode:
+	if InputManager.is_run_requested():
+		return MoveMode.RUN
+	if InputManager.is_crouch_requested():
+		return MoveMode.CROUCH
+	return MoveMode.WALK
+
+
+## Única correspondencia entre modo y velocidad.
+func _velocidad_de(modo: MoveMode) -> float:
+	match modo:
+		MoveMode.CROUCH:
+			return crouch_speed
+		MoveMode.RUN:
+			return run_speed
+	return speed
 
 
 ## Cuánto sobresale el cuerpo a cada lado de su centro, en píxeles.
@@ -105,7 +163,7 @@ func _actualizar_parpadeo() -> void:
 
 ## El HealthComponent avisa de que la salud llegó a cero.
 func _on_died() -> void:
-	# Desactiva el movimiento: el jugador deja de responder al joystick.
+	# Desactiva el movimiento: el jugador deja de responder a la entrada.
 	set_physics_process(false)
 	velocity = Vector2.ZERO
 

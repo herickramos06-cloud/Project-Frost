@@ -670,28 +670,29 @@
   <header class="doc-head">
     <p class="eyebrow">Project Frost · Documento de planificación</p>
     <h1>Roadmap Antesala 2032</h1>
-    <p class="subtitle">Ruta completa desde hoy hasta cerrar el Hito 009, el sistema de infectados. Cada bloque con
-      dependencias explícitas y criterio de verificación.</p>
+    <p class="subtitle">Ruta completa hasta cerrar el Hito 009, el sistema de infectados, con dependencias explícitas y
+      criterio de verificación por bloque. Revisión del 8 dic 2026: el 009 está cerrado y endurecido por el Red Team; se añade
+      la ruta del Hito 010, ruido y sigilo.</p>
     <dl class="meta">
       <div>
         <dt>Fecha</dt>
-        <dd>18 sep 2026</dd>
+        <dd>8 dic 2026 · rev. 3</dd>
       </div>
       <div>
         <dt>Cerrado</dt>
-        <dd>Bloques 1, 1.5, 2 y 3.2</dd>
+        <dd>Bloques 0 a 5 · Hito 009</dd>
       </div>
       <div>
         <dt>Horizonte</dt>
-        <dd>009 · Infectados</dd>
+        <dd>010 · Ruido y sigilo</dd>
       </div>
       <div>
         <dt>Bloqueante</dt>
-        <dd>Nunca en móvil</dd>
+        <dd>Medir en móvil (5.5)</dd>
       </div>
       <div>
         <dt>Decisiones</dt>
-        <dd>2 que bloquean</dd>
+        <dd>3 abiertas para el 010</dd>
       </div>
     </dl>
   </header>
@@ -699,26 +700,27 @@
   <section>
     <span class="sec-num">01 — Estado</span>
     <h2>Dónde estás realmente</h2>
-    <p class="sec-note">Tres barras en lugar de una. La tercera lleva cuatro meses en cero y es la que más pesa.</p>
+    <p class="sec-note">Tres barras en lugar de una. La tercera salió de cero el 6 dic 2026: el juego está instalado en un teléfono,
+      pero todavía no se ha medido ahí.</p>
 
     <div class="gauges">
       <div>
-        <div class="gauge-top"><span class="gauge-name">Fundación</span><span class="gauge-num">95%</span></div>
-        <div class="bar"><span style="width:95%"></span></div>
+        <div class="gauge-top"><span class="gauge-name">Fundación</span><span class="gauge-num">100%</span></div>
+        <div class="bar"><span style="width:100%"></span></div>
         <p class="gauge-cap">Git, arquitectura, movimiento, cámara, InputManager, joystick, TileMap, colisiones, spawn,
-          fondo. Por encima del promedio indie en solitario.</p>
+          navegación, export a Android y 13 pruebas headless versionadas.</p>
       </div>
       <div>
-        <div class="gauge-top"><span class="gauge-name">Bucle jugable</span><span class="gauge-num">≈30%</span></div>
-        <div class="bar low"><span style="width:30%"></span></div>
-        <p class="gauge-cap">Esconderse ya funciona: un muro te salva, rodearlo por detrás te salva, y al perderte va a
-          donde estabas y se rinde. Sigue sin haber daño, ruido, vida, evidencia ni salida.</p>
+        <div class="gauge-top"><span class="gauge-name">Bucle jugable</span><span class="gauge-num">≈45%</span></div>
+        <div class="bar low"><span style="width:45%"></span></div>
+        <p class="gauge-cap">Esconderse funciona, alcanzarte duele, morir te devuelve protegido, y hay tres fases que se
+          sienten distintas. Sigue sin haber ruido ni correr (010), evidencia ni salida (011), ni el combate decidido el 8 dic.</p>
       </div>
       <div>
-        <div class="gauge-top"><span class="gauge-name">Validado en móvil</span><span class="gauge-num">0%</span></div>
-        <div class="bar zero"><span style="width:2%"></span></div>
-        <p class="gauge-cap">Casi cuatro meses construyendo para Android sin un solo arranque en Android. Todas las
-          pruebas han sido en PC sin ventana.</p>
+        <div class="gauge-top"><span class="gauge-name">Validado en móvil</span><span class="gauge-num">≈25%</span></div>
+        <div class="bar low"><span style="width:25%"></span></div>
+        <p class="gauge-cap">Instalado en el teléfono del desarrollador el 6 dic 2026, con escalado y <code>Tests/</code> fuera del
+          paquete. La medición (tarea 5.5: joystick, esquinas, combate en grupo, fotograma con 20 infectados) sigue pendiente.</p>
       </div>
     </div>
 
@@ -772,7 +774,30 @@
             ya te salva.</b></span></li>
       <li><span class="tid">✓</span><span class="tbody"><span class="done-tag">Hecho 18 sep</span><strong>Proyecto
             limpio.</strong> Sin andamiaje de depuración ni código de prueba: <code>juego-zombies-2d/</code> son
-          <code>Assets</code>, <code>Scenes</code>, <code>Scripts</code> y <code>project.godot</code>.</span></li>
+          <code>Assets</code>, <code>Scenes</code>, <code>Scripts</code> y <code>project.godot</code>. <em>Superado en dic: <code>Tests/</code>
+          vuelve a versionarse, fuera del paquete.</em></span></li>
+    </ol>
+
+    <h4>Cerrado desde el 18 sep (revisión del 8 dic 2026)</h4>
+    <ol class="tasks">
+      <li><span class="tid">✓</span><span class="tbody"><span class="done-tag">Hecho 21 sep</span><strong>3.3 y 3.4.</strong> Detección por
+          movimiento (quedarse quieto es una defensa) y el medidor de agitación con la cuarta conducta, Alerta.</span></li>
+      <li><span class="tid">✓</span><span class="tbody"><span class="done-tag">Hecho</span><strong>Bloque 4.</strong> Vida con
+          <code>HealthComponent</code>, daño por zona con espera, muerte y reaparición, y la cámara que vuelve a encontrar al Player
+          por grupo.</span></li>
+      <li><span class="tid">✓</span><span class="tbody"><span class="done-tag">Hecho 4–13 nov</span><strong>Bloque 5 (5.1 a 5.4).</strong>
+          Tres perfiles de fase en <code>.tres</code>, techo de conducta, perfil inyectado al nacer y tabla de aparición ponderada.
+          Subir la dificultad ya no toca código.</span></li>
+      <li><span class="tid">✓</span><span class="tbody"><span class="done-tag">Hecho 2–8 dic</span><strong>Tres lotes del Red
+          Team.</strong> 55 hallazgos revisados (RT-01 a RT-55), ninguno crítico abierto: protección al reaparecer, sólo golpea
+          quien te ha notado, la caza termina al matarte, combate en grupo sin apilarse, esquinas sin roce, arranque de la
+          navegación, joystick que se suelta solo. Cada arreglo con su prueba en <code>Tests/</code>.</span></li>
+      <li><span class="tid">✓</span><span class="tbody"><span class="done-tag">Hecho 6 dic</span><strong>Instalado en un
+          teléfono.</strong> <code>export_presets.cfg</code>, escalado <code>canvas_items</code> + <code>expand</code> (RT-10) y
+          <code>Tests/</code> excluida (RT-15).</span></li>
+      <li><span class="tid">✓</span><span class="tbody"><span class="done-tag">Hecho 8 dic</span><strong>Tres decisiones
+          cerradas.</strong> Hay combate a corta y larga distancia (no es un shooter), el InputManager leerá teclado, y el
+          siguiente hito es el 010.</span></li>
     </ol>
 
     <div class="rule">
@@ -1153,7 +1178,7 @@
       <div class="rail">
         <span>Bloque 5</span>
         <span class="hito">Las tres fases</span>
-        <span class="dep hot">En curso · 5.1 a 5.4 listos</span>
+        <span class="dep">Cerrado · 5.5 se mide en el teléfono</span>
       </div>
       <div>
         <h3>Alteración, Hostilidad, Adaptación</h3>
@@ -1172,7 +1197,8 @@
                 nov</span><strong>Tabla de aparición por capítulo</strong>, que decide qué perfil recibe cada infectado
               al nacer. La dificultad escala sin tocar código.</span></li>
           <li><span class="tid">5.5</span><span class="tbody"><strong>Medir en el teléfono</strong> con 4, 10 y 20
-              infectados. El presupuesto es 16,6 ms por fotograma y menos de 200 draw calls.</span></li>
+              infectados. El presupuesto es 16,6 ms por fotograma y menos de 200 draw calls. <em>Instalado el 6 dic; la medición
+              la hace el desarrollador. En PC: 1,3–1,9 ms con 20 infectados, con <code>mostrar_vision</code> apagado.</em></span></li>
         </ol>
         <div class="check">
           <span class="lbl">Verificación</span>
@@ -1186,8 +1212,9 @@
       <span class="lbl">Hito 009 cerrado</span>
       <h3>El sistema de infectados existe</h3>
       <p>Un infectado percibe, se enciende, persigue, pierde el rastro, busca, se rinde y deriva. Hay tres tipos con
-        conductas distintas, la dificultad escala cambiando la tabla de aparición, y todo corre dentro del presupuesto
-        de un teléfono de gama media. A partir de aquí, subir la dificultad no requiere tocar código.</p>
+        conductas distintas y la dificultad escala cambiando la tabla de aparición: subir la dificultad ya no requiere tocar
+        código. <strong>Cerrado el 13 nov 2026</strong> y endurecido en diciembre por tres lotes del Red Team. Lo único que queda
+        del hito es medirlo en el teléfono (5.5).</p>
     </div>
   </section>
 
@@ -1337,20 +1364,53 @@
   </section>
 
   <section>
-    <span class="sec-num">04 — Después</span>
-    <h2>Lo que viene tras el 009</h2>
-    <p class="sec-note">Fuera del horizonte de este documento, pero conviene ver hacia dónde apunta la ruta.</p>
+    <span class="sec-num">04 — Hito 010</span>
+    <h2>Ruido y sigilo completo</h2>
+    <p class="sec-note">Siguiente hito, acordado el 8 dic 2026. El 009 dejó el hueco preparado: Alerta con memoria ya investiga un
+      sitio y lo olvida, y el perfil de fase es donde faltan dos columnas del GDD (radio de escucha y umbral de ruido).
+      Cinco tareas pequeñas, cada una con su prueba en <code>Tests/</code>.</p>
     <ol class="tasks">
-      <li><span class="tid">010</span><span class="tbody"><strong>Ruido y sigilo completo.</strong> Caminar, correr y
-          agacharse con su valor de ruido, el oído del infectado, y los botones táctiles que eso exige. Es diseño de
-          interfaz, no sólo código.</span></li>
+      <li class="ok"><span class="tid">10.1</span><span class="tbody"><span class="done-tag">Hecho 8 dic</span><strong>Modos de movimiento del Player.</strong> Agachado 90, caminar 180,
+          correr 320 px/s (tabla del GDD). La intención de correr y agacharse entra por el <code>InputManager</code>, que
+          desde esta tarea <strong>lee también el teclado</strong> (Shift corre, Ctrl agacha): correr y agacharse se prueban en PC
+          sin esperar al teléfono. Si se piden las dos cosas, gana correr. Verificado con
+          <code>test_modos_movimiento</code>: 38/38, y 90,0 · 180,0 · 320,0 px/s medidos.</span></li>
+      <li><span class="tid">10.2</span><span class="tbody"><strong>Ruido emitido.</strong> El Player expone cuánto ruido hace ahora
+          mismo (0 agachado o quieto, 1 caminando, 3 corriendo) con el mismo patrón que <code>media_silueta()</code> e
+          <code>is_protected()</code>: el infectado pregunta; el Player no sabe que existen infectados.</span></li>
+      <li><span class="tid">10.3</span><span class="tbody"><strong>Oído del infectado.</strong> Dos campos nuevos en
+          <code>InfectedProfile</code> (radio de escucha 64 · 96 · 160 px, umbral 3 · 1 · 1) y una función <code>_oir()</code>
+          junto a <code>_percibir()</code>, que sigue siendo el único punto que conoce al Player. Oír sube la agitación y escribe la
+          memoria con el origen del ruido; la conducta de Alerta ya hace el resto.<span class="blocks">Dos decisiones del
+          desarrollador pendientes (sección 05)</span></span></li>
+      <li><span class="tid">10.4</span><span class="tbody"><strong>Botones táctiles</strong> de correr y agacharse para el pulgar
+          derecho, mínimo 48 dp, con la misma suelta automática que el joystick al perder el foco. Fijan el patrón para los
+          botones del combate.</span></li>
+      <li><span class="tid">10.5</span><span class="tbody"><strong>Indicador de ruido</strong> mínimo: el GDD exige redundancia visual
+          de todo lo que comunica el audio. Puede esperar al arte.</span></li>
+    </ol>
+    <div class="check">
+      <span class="lbl">Verificación</span>
+      <p>Correr junto a un muro con un Hostilidad al otro lado lo pone en Alerta y lo trae al sitio sin que te haya visto.
+        Agachado a 70 px de un Alteración, nada. Y corriendo en campo abierto se le abre distancia a un Hostilidad por
+        primera vez.</p>
+    </div>
+  </section>
+
+  <section>
+    <span class="sec-num">04b — Después</span>
+    <h2>Lo que viene tras el 010</h2>
+    <ol class="tasks">
       <li><span class="tid">011</span><span class="tbody"><strong>Evidencia y zona de escape.</strong> Una pieza
           recogible y una salida que termina la partida. Con esto el bucle del GDD existe entero por primera vez.</span>
       </li>
-      <li><span class="tid">012</span><span class="tbody"><strong>Seguir alimentando el canal.</strong> Ya hay tres
+      <li><span class="tid">012</span><span class="tbody"><strong>Combate a corta y larga distancia.</strong> Decidido el 8 dic
+          2026: existe, y no convierte el juego en un shooter. Pide vida del infectado y reacción al golpe (blueprint), dos
+          botones más y recalibrar las fases. Se diseña con el bucle de sigilo cerrado, no antes.</span></li>
+      <li><span class="tid">013</span><span class="tbody"><strong>Seguir alimentando el canal.</strong> Ya hay tres
           clips publicados — dos bien recibidos y uno regular. El Bloque 2 ya dio el primer material que muestra algo
           <em>persiguiéndote</em>, que es otra cosa distinta a enseñar movimiento o mundo.</span></li>
-      <li><span class="tid">013</span><span class="tbody"><strong>Inventario de contenido.</strong> Cuántas
+      <li><span class="tid">014</span><span class="tbody"><strong>Inventario de contenido.</strong> Cuántas
           habitaciones, sprites, fotogramas, piezas de evidencia, palabras y minutos de audio. Sin esto no se puede
           poner fecha a nada.</span></li>
     </ol>
@@ -1359,8 +1419,8 @@
   <section>
     <span class="sec-num">05 — Decisiones</span>
     <h2>Lo que bloquea esta ruta</h2>
-    <p class="sec-note">El GDD v2 lista catorce decisiones abiertas. Sólo estas bloquean el Hito 009, y una de las tres
-      ya está resuelta.</p>
+    <p class="sec-note">Las tres que bloqueaban el Hito 009 están resueltas o encaminadas. Para el 010 quedan dos de diseño del
+      oído, con la recomendación del DEV escrita; el desarrollador decide antes de la tarea 10.3.</p>
     <div class="scroller">
       <table>
         <thead>
@@ -1379,21 +1439,38 @@
           <tr>
             <td>¿Existe combate, sí o no?</td>
             <td>IA, controles táctiles, equilibrio, promesa al jugador</td>
-            <td class="t mid">Bloque 4</td>
+            <td class="t good">Resuelta 8 dic · sí, a corta y larga distancia; no es un shooter</td>
           </tr>
           <tr>
             <td>Orientación y esquema de control táctil</td>
             <td>El prototipo de sigilo en el teléfono</td>
-            <td class="t bad">Bloque 0</td>
+            <td class="t mid">Estiramiento resuelto 2 dic (<code>canvas_items</code> + <code>expand</code>) · botones en 10.4</td>
+          </tr>
+          <tr>
+            <td>¿El oído atraviesa muros?</td>
+            <td>Tarea 10.3</td>
+            <td class="t mid">Abierta · el DEV recomienda que sí, sin rayo: es lo que lo distingue de la vista</td>
+          </tr>
+          <tr>
+            <td>¿El ruido sostenido enciende Persecución sin verte?</td>
+            <td>Tarea 10.3 · equilibrio</td>
+            <td class="t mid">Abierta · el DEV recomienda que no: el ruido tope la agitación bajo 1,0 y te investiga en Alerta</td>
+          </tr>
+          <tr>
+            <td>Agacharse: ¿mantener pulsado o interruptor?</td>
+            <td>Tarea 10.4</td>
+            <td class="t mid">Abierta · el DEV recomienda interruptor para agacharse y mantener para correr</td>
           </tr>
         </tbody>
       </table>
     </div>
     <div class="note">
-      <span class="lbl">Sobre el combate</span>
-      <p>El GDD v1 lo marcaba como «opcional». Eso no es una prioridad, es un aplazamiento. Si existe, cambian la IA y
-        los controles; si no existe, el sigilo carga con todo el peso y hay que perfeccionarlo. Puede decidirse tarde,
-        pero no después del Bloque 4.</p>
+      <span class="lbl">Sobre el combate · decidido el 8 dic 2026</span>
+      <p>El GDD v1 lo marcaba como «opcional» y este documento pedía decidirlo antes de cerrar el Bloque 4. El desarrollador lo
+        cerró: <strong>hay combate, a corta y a larga distancia, y no es un shooter 2D</strong>. El sigilo sigue siendo el
+        pilar; el combate es un recurso caro y ruidoso. Lo que cambia: el infectado pasa a tener vida y reacción al golpe
+        (nuevo paso del blueprint), el pulgar derecho suma atacar y apuntar, y el aviso del GDD sobre las oleadas se
+        suaviza: con veinte encima sigue siendo huida, pero una huida con recursos. Se construye después del 011.</p>
     </div>
   </section>
 
@@ -1415,20 +1492,20 @@
         <tbody>
           <tr>
             <td>Líneas de GDScript</td>
-            <td class="n">363</td>
-            <td>en 26 commits y 114 días</td>
-            <td class="t">Medido</td>
+            <td class="n">2534 · 3450 de pruebas</td>
+            <td>en 34 commits y 195 días · producción y <code>Tests/</code></td>
+            <td class="t">Medido 8 dic</td>
           </tr>
           <tr>
             <td>Señales declaradas</td>
-            <td class="n">0</td>
-            <td>en todo el proyecto</td>
-            <td class="t">Medido</td>
+            <td class="n">3</td>
+            <td><code>health_changed</code>, <code>died</code>, <code>player_died</code></td>
+            <td class="t">Medido 8 dic</td>
           </tr>
           <tr>
             <td>Veces ejecutado en un teléfono</td>
-            <td class="n">0</td>
-            <td>—</td>
+            <td class="n">Instalado</td>
+            <td>6 dic 2026 · medición 5.5 pendiente</td>
             <td class="t bad">Medido</td>
           </tr>
           <tr>
@@ -1457,8 +1534,8 @@
           </tr>
           <tr>
             <td>Celdas huérfanas</td>
-            <td class="n">1693</td>
-            <td>fuera del mundo y ya no navegables</td>
+            <td class="n">0</td>
+            <td>las 1693 se borraron el 8 dic (RT-47); malla idéntica</td>
             <td class="t mid">Medido</td>
           </tr>
           <tr>
@@ -1484,18 +1561,18 @@
             <td>Correr</td>
             <td class="n">320 px/s</td>
             <td>4,0 s por pantalla</td>
-            <td class="t mid">Propuesta</td>
+            <td class="t good">En código · 10.1</td>
           </tr>
           <tr>
             <td>Agacharse</td>
             <td class="n">90 px/s</td>
             <td>14,2 s por pantalla</td>
-            <td class="t mid">Propuesta</td>
+            <td class="t good">En código · 10.1</td>
           </tr>
           <tr>
             <td>Velocidad del infectado</td>
-            <td class="n">220 px/s</td>
-            <td>entre caminar y correr</td>
+            <td class="n">110 · 220 · 280 px/s</td>
+            <td>Alteración · Hostilidad · Adaptación</td>
             <td class="t good">En código</td>
           </tr>
           <tr>
@@ -1512,27 +1589,27 @@
           </tr>
           <tr>
             <td>Radio de visión</td>
-            <td class="n">224 px</td>
-            <td>7 tiles · los cruza en 1,0 s</td>
-            <td class="t mid">A ojo · validar</td>
+            <td class="n">128 · 190 · 320 px</td>
+            <td>por fase · Hostilidad bajó de 224 jugando</td>
+            <td class="t mid">En código</td>
           </tr>
           <tr>
             <td>Apertura del cono</td>
-            <td class="n">120°</td>
-            <td>un tercio de la vuelta</td>
-            <td class="t good">Del GDD</td>
+            <td class="n">90° · 100° · 140°</td>
+            <td>por fase · Hostilidad bajó de 120° jugando</td>
+            <td class="t good">En código</td>
           </tr>
           <tr>
             <td>Alcance corto de 360°</td>
-            <td class="n">64 px</td>
-            <td>2 tiles · lo que tiene encima</td>
-            <td class="t good">Del GDD</td>
+            <td class="n">48 · 64 · 80 px</td>
+            <td>por fase · lo que tiene encima</td>
+            <td class="t good">En código</td>
           </tr>
           <tr>
             <td>Giro de la mirada</td>
-            <td class="n">120 °/s</td>
-            <td>3 s por vuelta completa</td>
-            <td class="t mid">Ajustado jugando</td>
+            <td class="n">90 · 150 · 220 °/s</td>
+            <td>por fase</td>
+            <td class="t mid">En código</td>
           </tr>
           <tr>
             <td>Holgura de la malla</td>
@@ -1542,9 +1619,9 @@
           </tr>
           <tr>
             <td>Horneado de la malla</td>
-            <td class="n">6 ms</td>
-            <td>una vez al cargar · 7 polígonos</td>
-            <td class="t good">Medido</td>
+            <td class="n">4 ms</td>
+            <td>una vez al cargar · síncrono (RT-38 lo vigila)</td>
+            <td class="t good">Medido 8 dic</td>
           </tr>
           <tr>
             <td>Rayos de visión por infectado</td>
@@ -1554,9 +1631,9 @@
           </tr>
           <tr>
             <td>Memoria del infectado</td>
-            <td class="n">8 s</td>
-            <td>fila «Hostilidad» del GDD</td>
-            <td class="t good">Del GDD</td>
+            <td class="n">3 · 8 · 20 s</td>
+            <td><code>search_duration</code> por fase · Alteración no busca</td>
+            <td class="t good">En código</td>
           </tr>
           <tr>
             <td>Fuerza de separación</td>
@@ -1566,8 +1643,8 @@
           </tr>
           <tr>
             <td>Intervalo de recálculo</td>
-            <td class="n">0,25 s</td>
-            <td>4 por segundo, no 60</td>
+            <td class="n">0,20 s</td>
+            <td>5 por segundo, no 60</td>
             <td class="t good">En código</td>
           </tr>
           <tr>
@@ -1581,6 +1658,30 @@
             <td class="n">4–10</td>
             <td>picos de 15–20 en escape</td>
             <td class="t mid">Decidida</td>
+          </tr>
+          <tr>
+            <td>Distancia de contacto</td>
+            <td class="n">40 px</td>
+            <td>se paran ahí al alcanzarte · menor que el golpe (54) · aviso si deja de serlo</td>
+            <td class="t">En código · RT-19</td>
+          </tr>
+          <tr>
+            <td>Daño · espera entre golpes</td>
+            <td class="n">10 · 20 · 30 por 1,5 · 1,0 · 0,8 s</td>
+            <td>por fase · el temporizador corre siempre (RT-18)</td>
+            <td class="t">En código</td>
+          </tr>
+          <tr>
+            <td>Protección al reaparecer</td>
+            <td class="n">3 s</td>
+            <td>ni se le ve ni se le golpea · parpadeo provisional</td>
+            <td class="t">En código · RT-16</td>
+          </tr>
+          <tr>
+            <td>Pruebas headless</td>
+            <td class="n">14 guiones</td>
+            <td>300 comprobaciones en verde · 55 hallazgos del Red Team revisados</td>
+            <td class="t">Medido 8 dic</td>
           </tr>
           <tr>
             <td>Presupuesto de fotograma</td>
@@ -1607,9 +1708,9 @@
         </thead>
         <tbody>
           <tr>
-            <td>Nunca se ha ejecutado en un teléfono</td>
-            <td class="t bad">Ahora mismo</td>
-            <td>Tarea 0.2, antes que nada</td>
+            <td>Nunca se había ejecutado en un teléfono</td>
+            <td class="t good">Resuelto 6 dic</td>
+            <td>Instalado con <code>export_presets.cfg</code> y escalado. Falta medir (5.5)</td>
           </tr>
           <tr>
             <td>La IA persigue pero no alcanza</td>
@@ -1624,8 +1725,8 @@
           </tr>
           <tr>
             <td>El código cita documentos que no están en el repositorio</td>
-            <td class="t mid">Ahora mismo</td>
-            <td>Tarea 0.5: roadmap y blueprint a <code>docs/</code>, junto al GDD</td>
+            <td class="t good">Resuelto</td>
+            <td>Roadmap y blueprint en <code>docs/gdd/</code> desde el 21 oct (lo confirmó la auditoría del 8 dic, RT-28)</td>
           </tr>
           <tr>
             <td>El sigilo táctil no se siente bien</td>
@@ -1675,13 +1776,19 @@
           </tr>
           <tr>
             <td>Cámara rota al reaparecer</td>
-            <td class="t mid">Bloque 4</td>
-            <td>Tarea 4.3, ya identificada</td>
+            <td class="t good">Resuelto</td>
+            <td>4.3: la cámara vuelve a encontrar al Player por grupo. Verificado con tres vidas seguidas (RT-06, RT-16)</td>
           </tr>
           <tr>
             <td>Rendimiento con 15–20 infectados</td>
-            <td class="t mid">Bloque 5</td>
-            <td>Recálculo escalonado ya implementado. Falta medirlo en el teléfono: nadie ha publicado ese límite</td>
+            <td class="t mid">Tarea 5.5</td>
+            <td>En PC, 1,3–1,9 ms con 20 y 13 ms con 80 (RT-39). Falta medirlo en el teléfono con <code>mostrar_vision</code>
+              apagado; el oído del 010 añade una comparación de distancia por infectado</td>
+          </tr>
+          <tr>
+            <td>El combate reabre la IA y los controles</td>
+            <td class="t mid">Después del 011</td>
+            <td>Decidido el 8 dic. Se diseña con el bucle de sigilo cerrado, para no equilibrar dos cosas a la vez</td>
           </tr>
           <tr>
             <td>Luces y partículas contra el hardware</td>
@@ -1695,9 +1802,9 @@
           </tr>
           <tr>
             <td>Sustituir el desarrollo por la planificación</td>
-            <td class="t mid">Vigilado</td>
-            <td>Sigue habiendo más documento que código, pero el Bloque 2 cerró en el mismo día en que se planificó. La
-              proporción se corrige escribiendo, no recortando documentos</td>
+            <td class="t good">Corregido</td>
+            <td>De 190 líneas en septiembre a 2534 de producción y 3450 de pruebas en diciembre. Esta revisión no planifica:
+              reconcilia los documentos con lo medido</td>
           </tr>
         </tbody>
       </table>
@@ -1707,9 +1814,10 @@
   <section>
     <span class="sec-num">08 — Scope</span>
     <h2>Candado</h2>
-    <p class="sec-note">Todo esto es legítimo y llegará. Nada se toca antes de cerrar el Hito 009.</p>
+    <p class="sec-note">Todo esto es legítimo y llegará. El 009 está cerrado; nada de esto se toca antes de cerrar el 010 y el
+      011, salvo lo que el combate decidido el 8 dic exija cuando le llegue el turno.</p>
     <div class="parked">
-      <strong>Aparcado hasta después del 009</strong>
+      <strong>Aparcado hasta después del 011</strong>
       <ul>
         <li>Límites de cámara <em>(hasta el mapa del Cap. 1)</em></li>
         <li>Conducta de grupo y flanqueo</li>
@@ -1721,6 +1829,7 @@
         <li>Habitaciones 2 en adelante</li>
         <li>Inventario limitado</li>
         <li>Lanzar objetos para distraer</li>
+        <li>Combate a corta y larga distancia <em>(decidido el 8 dic; se diseña tras el 011)</em></li>
         <li>Los tres finales</li>
         <li>Modo Survival</li>
         <li>Multitouch</li>
@@ -1728,14 +1837,14 @@
         <li>Audio y música</li>
         <li>Arte definitivo</li>
         <li>Menús y pantallas de sistema</li>
-        <li>Limpiar las 1693 celdas huérfanas</li>
+        <li><s>Limpiar las 1693 celdas huérfanas</s> <em>(hecho el 8 dic, RT-47)</em></li>
       </ul>
     </div>
   </section>
 
   <footer>
     <span>Project Frost · Antesala Zombies 2032</span>
-    <span>Actualizado el 18 sep 2026 · el mundo aún no lo sabe… pero ya empezó</span>
+    <span>Actualizado el 8 dic 2026 · el mundo aún no lo sabe… pero ya empezó</span>
   </footer>
 
 </div>
