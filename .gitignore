@@ -15,3 +15,10 @@ export_credentials.cfg
 .mono/
 data_*/
 mono_crash.*.json
+
+# Paquetes y llaves de firma de Android: nunca al repositorio (RT-31).
+*.apk
+*.aab
+*.idsig
+*.keystore
+*.jks

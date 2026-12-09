@@ -2,9 +2,7 @@
 
 [ext_resource type="Script" uid="uid://bi7mk38elclty" path="res://Scripts/UI/virtual_jostick.gd" id="1_sj3ma"]
 [ext_resource type="Texture2D" uid="uid://c7ldt7ujhn8wu" path="res://Assets/Placeholders/circulo_stick_placeholder.jpeg" id="3_5tg5p"]
-
-[sub_resource type="CompressedTexture2D" id="CompressedTexture2D_ya5wu"]
-load_path = "res://.godot/imported/circulo_negro_base_placeholder.jpeg-2156bb0920e525cf149aac4e02ed35c3.ctex"
+[ext_resource type="Texture2D" uid="uid://d2e8c08qftmyn" path="res://Assets/Placeholders/circulo_negro_base_placeholder.jpeg" id="2_base"]
 
 [node name="VirtualJostick" type="CanvasLayer" unique_id=1660514881]
 
@@ -27,7 +25,7 @@ anchor_right = 1.0
 anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
-texture = SubResource("CompressedTexture2D_ya5wu")
+texture = ExtResource("2_base")
 expand_mode = 1
 stretch_mode = 5
 

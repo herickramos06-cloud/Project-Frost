@@ -41,9 +41,16 @@ func _notification(what: int) -> void:
 	# If the app loses focus or pauses with a finger down (notification shade,
 	# screen lock, app switch) the release event may never arrive and the
 	# character would keep walking on its own. Release here.
+	#
+	# Lo mismo con el árbol en pausa (el Control deja de recibir _input y el
+	# soltar se pierde), al salir del árbol (game over, reinicio, cambio de zona:
+	# InputManager sobrevive a la escena) y al ocultarse el HUD (RT-21).
 	match what:
-		NOTIFICATION_APPLICATION_FOCUS_OUT, NOTIFICATION_APPLICATION_PAUSED, NOTIFICATION_WM_WINDOW_FOCUS_OUT:
+		NOTIFICATION_APPLICATION_FOCUS_OUT, NOTIFICATION_APPLICATION_PAUSED, NOTIFICATION_WM_WINDOW_FOCUS_OUT, NOTIFICATION_PAUSED, NOTIFICATION_EXIT_TREE:
 			if _is_pressed:
+				_release()
+		NOTIFICATION_VISIBILITY_CHANGED:
+			if _is_pressed and not is_visible_in_tree():
 				_release()
 
 
@@ -52,7 +59,12 @@ func _input(event: InputEvent) -> void:
 	# We use _input (not _gui_input) so we don't miss drag or release events..
 	# ..cuando el dedo se mueve fuera del área visual del joystick.
 	# ..when the finger moves outside the joystick's visual area.
-	
+
+	# Oculto (una cinemática) no responde: un toque en su sitio no es para él.
+	# Hidden (a cutscene) it doesn't respond (RT-21).
+	if not is_visible_in_tree():
+		return
+
 	if event is InputEventScreenTouch:
 		_handle_touch(event)
 	elif event is InputEventScreenDrag:
@@ -130,8 +142,10 @@ func _reset_stick_position() -> void:
 	stick_rect.position = (base_rect.size / 2.0) - (stick_rect.size / 2.0)
 
 
-# Interfaz pública: esto es lo que Player.gd debe leer cada frame.
-# Public interface: this is what Player.gd should read every frame.
+# Lectura directa del vector. El Player NO lee de aquí: lee InputManager, que
+# es quien recibe el vector en _update_stick() y _release().
+# Direct read of the vector. The Player does NOT read here: it reads
+# InputManager, which receives the vector in _update_stick() and _release().
 
 # Devuelve un Vector2 normalizado entre (0,0) y longitud 1.0.
 # Returns a Vector2 normalized between (0,0) and length 1.0.

@@ -48,6 +48,9 @@ func _ready() -> void:
 	for caso in CASOS:
 		await _medir(caso)
 	await _medir_contacto_al_acabar()
+	await _medir_vidas_en_el_spawn()
+	await _medir_parpadeo_y_reloj()
+	await _medir_validacion_world()
 	InputManager.set_joystick_vector(Vector2.ZERO)
 	print("\n=== RESUMEN INTEGRACION RT-16: %d PASS, %d FAIL ===" % [_passed, _failed])
 	get_tree().quit(1 if _failed > 0 else 0)
@@ -217,3 +220,132 @@ func _medir_contacto_al_acabar() -> void:
 		e.dano >= proteccion - TOLERANCIA and e.dano <= proteccion + 3.0 * TOLERANCIA
 	)
 	await _desmontar(main)
+
+
+## RT-27: la prueba original sólo miraba la PRIMERA reaparición. Aquí la
+## protección se comprueba en tres vidas seguidas y en el peor caso: los tres
+## Adaptación pegados al Player y dispuestos a golpear (en Alerta) durante toda
+## la protección. No deben hacer daño mientras dura y sí en cuanto acaba (eso
+## prueba que estaban en condiciones de golpear). Morir otra vez al acabar es
+## una consecuencia aceptada de RT-16 (b); la señal visual es el parpadeo.
+func _medir_vidas_en_el_spawn() -> void:
+	InputManager.set_joystick_vector(Vector2.ZERO)
+	var montaje: Array = await _montar(["adaptacion", "adaptacion", "adaptacion"])
+	var main: Node = montaje[0]
+	var world: Node2D = montaje[1]
+	var infectados: Array = montaje[3]
+	var proteccion: float = montaje[4]
+	print("
+=== RT-27 · tres vidas seguidas con 3 Adaptación pegados durante la protección ===")
+	if proteccion <= 0.0:
+		print("  (sin protección: caso no aplicable)")
+		await _desmontar(main)
+		return
+	var dt: float = 1.0 / float(Engine.physics_ticks_per_second)
+	var player: Node2D = world.get_node("Player")
+	var resultados: Array[String] = []
+	var todas_protegidas: bool = true
+	var todas_golpeadas: bool = true
+	for vida in 3:
+		# Espera a la siguiente reaparición (la primera, tras la muerte inicial).
+		var anterior: Node2D = player
+		var espera: int = 0
+		while (world.get_node_or_null("Player") == null or world.get_node("Player") == anterior) and espera < 600:
+			if is_instance_valid(anterior) and not anterior.get_node("HealthComponent").is_dead():
+				anterior.get_node("HealthComponent").take_damage(1000000.0)
+			await get_tree().physics_frame
+			espera += 1
+		player = world.get_node("Player")
+		var e: Dictionary = {"t": 0.0, "durante": 0, "despues": -1.0}
+		player.get_node("HealthComponent").health_changed.connect(
+			func(_c: float, _m: float) -> void:
+				if e.t < proteccion - TOLERANCIA:
+					e.durante += 1
+				elif e.despues < 0.0:
+					e.despues = e.t
+		)
+		while e.t < proteccion + 0.5:
+			for k in infectados.size():
+				var inf: CharacterBody2D = infectados[k]
+				inf.global_position = player.global_position + OFFSETS[k] * 0.7
+				inf.agitacion = 0.9
+				if inf.estado_actual() == inf.Estado.RUTINA:
+					inf.cambiar_estado(inf.Estado.ALERTA)
+			await get_tree().physics_frame
+			e.t += dt
+		resultados.append("vida %d: %d golpes durante, primer golpe a %.2f s" % [vida + 1, e.durante, e.despues])
+		todas_protegidas = todas_protegidas and e.durante == 0
+		todas_golpeadas = todas_golpeadas and e.despues >= proteccion - TOLERANCIA and e.despues <= proteccion + 3.0 * TOLERANCIA
+	print("  " + " · ".join(resultados))
+	_assert("[RT-27] la protección se cumple en las tres vidas (0 golpes mientras dura)", todas_protegidas)
+	_assert("[RT-27] en las tres vidas golpean justo al acabar (estaban en condiciones de golpear)", todas_golpeadas)
+	await _desmontar(main)
+
+
+## RT-43 y parpadeo provisional (RT-27/RT-54): un solo reloj, que sigue corriendo
+## aunque el Player esté congelado y que no protege a un muerto; el sprite
+## parpadea mientras dura y vuelve a ser opaco al acabar.
+func _medir_parpadeo_y_reloj() -> void:
+	InputManager.set_joystick_vector(Vector2.ZERO)
+	var main := MAIN_SCENE.instantiate()
+	add_child(main)
+	await get_tree().physics_frame
+	var player: Node2D = main.get_node("World/Player")
+	var sprite: CanvasItem = player.get_node("Sprite2D")
+	print("
+=== RT-43 · reloj único y parpadeo provisional ===")
+	player.proteger(1.0)
+	player.set_physics_process(false)  # congelado, como en una cinemática
+	var alfas: Dictionary = {}
+	var dt: float = 1.0 / float(Engine.physics_ticks_per_second)
+	var t: float = 0.0
+	while t < 0.9:
+		await get_tree().process_frame
+		await get_tree().physics_frame
+		t += dt
+		alfas[snappedf(sprite.modulate.a, 0.01)] = true
+	var protegido_a_09: bool = player.is_protected()
+	while t < 1.2:
+		await get_tree().physics_frame
+		t += dt
+	await get_tree().process_frame
+	var hc: Node = player.get_node("HealthComponent")
+	print("  opacidades vistas durante la protección: %s · protegido a 0,9 s: %s · a 1,2 s: %s (congelado) · invulnerable: %s · opacidad final %.2f" % [
+		str(alfas.keys()), str(protegido_a_09), str(player.is_protected()), str(hc.is_invulnerable()), sprite.modulate.a
+	])
+	var vio_opaco: bool = alfas.keys().any(func(a: float) -> bool: return is_equal_approx(a, 1.0))
+	var vio_apagado: bool = alfas.keys().any(func(a: float) -> bool: return absf(a - player.PARPADEO_ALFA) < 0.02)
+	_assert("[parpadeo] el sprite parpadea mientras está protegido", vio_opaco and vio_apagado)
+	_assert("[parpadeo] al acabar vuelve a ser opaco", is_equal_approx(sprite.modulate.a, 1.0))
+	_assert("[RT-43] un solo reloj: congelado, la protección acaba a su hora y no queda desfase", protegido_a_09 and not player.is_protected() and not hc.is_invulnerable())
+	player.set_physics_process(true)
+	hc.take_damage(1000000.0)
+	player.proteger(3.0)
+	_assert("[RT-43] a un Player muerto no se le protege", not player.is_protected())
+	await _desmontar(main)
+
+
+## RT-45: respawn_protection_seconds valida lo que llega por código.
+func _medir_validacion_world() -> void:
+	var main := MAIN_SCENE.instantiate()
+	add_child(main)
+	await get_tree().physics_frame
+	var world: Node = main.get_node("World")
+	print("
+=== RT-45 · validación de respawn_protection_seconds ===")
+	world.respawn_protection_seconds = 2.0
+	world.respawn_protection_seconds = NAN
+	var tras_nan: float = world.respawn_protection_seconds
+	world.respawn_protection_seconds = -1.0
+	var tras_negativo: float = world.respawn_protection_seconds
+	world.respawn_protection_seconds = INF
+	var tras_inf: float = world.respawn_protection_seconds
+	world.respawn_protection_seconds = 25.0
+	var tras_25: float = world.respawn_protection_seconds
+	world.respawn_protection_seconds = 0.0
+	print("  NaN → %.1f · −1 → %.1f · INF → %.1f · 25 → %.1f · 0 → %.1f" % [tras_nan, tras_negativo, tras_inf, tras_25, world.respawn_protection_seconds])
+	_assert("[RT-45] NaN, negativos e INF se rechazan y se conserva el valor anterior", tras_nan == 2.0 and tras_negativo == 2.0 and tras_inf == 2.0)
+	_assert("[RT-45] por encima del máximo se recorta a 10", tras_25 == 10.0)
+	_assert("[RT-45] 0 sigue aceptándose (desactiva la protección)", world.respawn_protection_seconds == 0.0)
+	await _desmontar(main)
+

@@ -35,7 +35,9 @@ var speed: float = 220.0
 ## Velocidad en estado de Alerta, cuando camina investigando.
 var alert_speed: float = 70.0
 
-## Daño que aplica al Player al entrar en su radio de ataque o por cada segundo que permanezca dentro.
+## Daño de cada golpe. Golpea al entrar el Player en su alcance y, mientras siga
+## dentro, una vez por attack_cooldown; sólo en Alerta o más (decisión 2-B) y
+## nunca más seguido que attack_cooldown aunque el Player entre y salga (RT-18).
 var damage_amount: float = 20.0
 
 ## Intervalo en segundos entre cada golpe consecutivo mientras el Player permanezca en el área.
@@ -101,13 +103,16 @@ var max_estado: int = Estado.PERSECUCION
 ## multiplicado por todos los infectados, es lo que hunde el rendimiento en móvil.
 @export var repath_interval: float = 0.20
 
-## Distancia a la que dos infectados empiezan a separarse. Dos cápsulas de
-## radio 24 se tocan a 48 px, así que por debajo de eso ya están solapados.
+## Distancia a la que dos infectados empiezan a separarse. Dos cuerpos circulares
+## de radio 24 se tocan a 48 px, así que por debajo de eso ya están solapados.
 @export var separation_radius: float = 48.0
 
 ## Fuerza máxima de esa separación, en píxeles por segundo. Deliberadamente
 ## suave: queremos que se amontonen sin fundirse, no que se eviten con cortesía.
 @export var separation_strength: float = 60.0
+
+## Segundos que espera a tener malla antes de avisar de que no llega (RT-40).
+const ESPERA_MAXIMA_MALLA: float = 2.0
 
 ## Cuántas veces prueba a encontrar un sitio válido al merodear antes de
 ## rendirse y quedarse quieto ese ciclo. Un tope, no un bucle abierto.
@@ -126,6 +131,15 @@ const DISTANCIA_PUNTO_RUTA: float = 8.0
 ## punto que tienes casi debajo es ruido, no una intención.
 const MIRADA_MINIMA: float = 30.0
 
+## A qué distancia del Player deja de avanzar un perseguidor, en píxeles (RT-19,
+## RT-23). Más cerca sólo actúa la separación entre infectados, que los reparte
+## a tu alrededor en vez de fundirlos en tu centro, y ya no rebasan el punto
+## cada fotograma (la vibración). Tiene que quedar por debajo del alcance del
+## golpe (radio del AttackArea + media silueta del Player: 28 + 26 = 54) o
+## dejarían de golpear, y por encima de MIRADA_MINIMA para seguir mirándote.
+## Si se rompe lo primero, se avisa al arrancar (_comprobar_contacto).
+const DISTANCIA_CONTACTO: float = 40.0
+
 ## Sólo para el dibujo de depuración: de dónde sale la V y con cuántos tramos se
 ## traza el arco.
 const RADIO_CUERPO: float = 24.0
@@ -137,6 +151,10 @@ const TRAMOS_CONO: int = 48
 const AMARILLO_BORDE := Color(1.0, 0.86, 0.20, 0.55)
 const AMARILLO_RELLENO := Color(1.0, 0.86, 0.20, 0.10)
 const ROJO_CERCA := Color(1.0, 0.35, 0.30, 0.55)
+
+## Perfil del que salen los valores de respaldo cuando uno del perfil asignado
+## no es válido (RT-32), y el que se usa si no se asigna ninguno.
+const PERFIL_RESPALDO: InfectedProfile = preload("res://Resources/Infected/perfil_hostilidad.tres")
 
 ## Grupo al que se apuntan todos los infectados, para poder separarse entre sí.
 const GROUP: StringName = &"infected"
@@ -151,6 +169,17 @@ const PLAYER_GROUP: StringName = &"player"
 # la malla ya está dentro (ver _try_start_navigation).
 var _navigation_started: bool = false
 
+# La región de navegación de SU mundo (RT-34). La pone World al crearlo con
+# usar_region_de_navegacion(). Al recargar la escena, el mapa conserva un
+# instante la región de la carga anterior: sin saber cuál es la suya, el
+# arranque se fiaba de ella y el primer merodeo volvía a ser (0, 0).
+var _region_esperada: RID = RID()
+var _region_asignada: bool = false
+
+# Cuánto lleva esperando a que haya malla, y si ya avisó de que no llega (RT-40).
+var _esperando_malla: float = 0.0
+var _aviso_sin_malla_dado: bool = false
+
 # Cuenta atrás hasta el siguiente recálculo. Arranca con un desfase propio
 # para que varios infectados no recalculen todos en el mismo fotograma.
 var _repath_countdown: float = 0.0
@@ -164,7 +193,8 @@ var _ruta_entregada: bool = false
 
 var _estado: Estado = Estado.RUTINA
 
-# A dónde quiere ir la conducta activa. En Rutina no hay destino: se está quieto.
+# A dónde quiere ir la conducta activa. Sin destino (una pausa, o nada elegido)
+# el infectado se queda parado.
 var _destino: Vector2 = Vector2.ZERO
 var _tiene_destino: bool = false
 
@@ -209,6 +239,9 @@ var _ya_en_la_memoria: bool = false
 var _target_in_range: Node2D = null
 var _attack_timer: float = 0.0
 
+# Si ya se comprobó que DISTANCIA_CONTACTO queda dentro del alcance del golpe.
+var _contacto_comprobado: bool = false
+
 
 ## Asigna e inyecta un perfil de fase al infectado.
 ## Si el nodo ya está listo en el árbol, sincroniza sus parámetros de inmediato.
@@ -225,26 +258,84 @@ func set_profile(new_profile: InfectedProfile) -> void:
 ## Si no hay perfil asignado, carga Hostilidad como respaldo seguro.
 func _aplicar_perfil() -> void:
 	if profile == null:
-		profile = preload("res://Resources/Infected/perfil_hostilidad.tres")
+		profile = PERFIL_RESPALDO
 		push_warning("Infectado '%s': sin perfil asignado, usando Hostilidad por defecto." % name)
-	speed = profile.speed
-	alert_speed = profile.alert_speed
-	wander_speed = profile.wander_speed
-	turn_speed = profile.turn_speed
-	vision_radius = profile.vision_radius
-	vision_angle = profile.vision_angle
-	close_radius = profile.close_radius
-	wander_radius = profile.wander_radius
-	wander_pause = profile.wander_pause
-	search_duration = profile.search_duration
-	agitacion_decaimiento = profile.agitacion_decaimiento
-	damage_amount = profile.damage_amount
-	attack_cooldown = profile.attack_cooldown
-	max_estado = profile.max_estado
+	# --- RT-32: cada valor se valida al copiarlo ---
+	# @export_range sólo limita el inspector. Un valor fuera de rango (cooldown
+	# 0, decaimiento 0, NaN...) no rompe nada visible: produce un infectado que
+	# golpea en cada fotograma o no se calma nunca. Se sustituye y se avisa.
+	var r: InfectedProfile = PERFIL_RESPALDO
+	speed = _valor_seguro("speed", profile.speed, 0.0, r.speed)
+	alert_speed = _valor_seguro("alert_speed", profile.alert_speed, 0.0, r.alert_speed)
+	wander_speed = _valor_seguro("wander_speed", profile.wander_speed, 0.0, r.wander_speed)
+	turn_speed = _valor_seguro("turn_speed", profile.turn_speed, 0.0, r.turn_speed)
+	vision_radius = _valor_seguro("vision_radius", profile.vision_radius, 0.0, r.vision_radius)
+	vision_angle = _valor_seguro("vision_angle", profile.vision_angle, 10.0, r.vision_angle, 360.0)
+	close_radius = _valor_seguro("close_radius", profile.close_radius, 0.0, r.close_radius)
+	wander_radius = _valor_seguro("wander_radius", profile.wander_radius, 0.0, r.wander_radius)
+	wander_pause = _valor_seguro("wander_pause", profile.wander_pause, 0.0, r.wander_pause)
+	search_duration = _valor_seguro("search_duration", profile.search_duration, 0.0, r.search_duration)
+	agitacion_decaimiento = _valor_seguro("agitacion_decaimiento", profile.agitacion_decaimiento, 0.001, r.agitacion_decaimiento)
+	damage_amount = _valor_seguro("damage_amount", profile.damage_amount, 0.0, r.damage_amount)
+	attack_cooldown = _valor_seguro("attack_cooldown", profile.attack_cooldown, 0.05, r.attack_cooldown)
+	max_estado = clampi(profile.max_estado, Estado.RUTINA, Estado.PERSECUCION)
 
-	# Si el nuevo perfil impone un techo inferior al estado actual, reajustar inmediatamente.
-	if max_estado < Estado.PERSECUCION and (_estado == Estado.PERSECUCION or _estado == Estado.BUSQUEDA):
+	# Valores válidos uno a uno pero incoherentes entre sí: también se avisa.
+	for aviso in _avisos_de_perfil(profile):
+		push_warning("Infectado '%s' (%s): %s" % [name, profile.resource_path.get_file(), aviso])
+
+	# Si el nuevo perfil impone un techo inferior al estado actual, reajustar
+	# inmediatamente (RT-33: también Alerta cuando el techo es Rutina).
+	# Con techo 2 caben todos los estados (Búsqueda, que vale 3, incluida).
+	if max_estado < Estado.PERSECUCION and _estado > max_estado:
 		cambiar_estado(Estado.ALERTA if max_estado >= Estado.ALERTA else Estado.RUTINA)
+
+
+## `valor` si es finito y está en [minimo, maximo]; si no, `por_defecto` y un aviso.
+func _valor_seguro(campo: String, valor: float, minimo: float, por_defecto: float, maximo: float = INF) -> float:
+	if is_finite(valor) and valor >= minimo and valor <= maximo:
+		return valor
+	push_warning(
+		"Infectado '%s': el perfil '%s' tiene %s = %s, fuera de rango (mínimo %s); se usa %s."
+		% [name, profile.resource_path.get_file(), campo, str(valor), str(minimo), str(por_defecto)]
+	)
+	return por_defecto
+
+
+## Incoherencias entre campos del perfil que lo dejan funcionando pero mal, sin
+## ningún error. Devuelve un texto por cada una; vacío si el perfil está bien.
+func _avisos_de_perfil(p: InfectedProfile) -> Array[String]:
+	var avisos: Array[String] = []
+	if p.max_estado >= Estado.PERSECUCION:
+		# RT-41: la calma visible (RT-04 d) dura lo que le queda de agitación al
+		# rendirse, 1/decaimiento − search_duration. Si es ≤ 0, desaparece.
+		if p.agitacion_decaimiento > 0.0 and p.search_duration >= 1.0 / p.agitacion_decaimiento:
+			avisos.append(
+				"search_duration (%.1f s) ≥ 1/agitacion_decaimiento (%.1f s): al rendirse ya no le queda agitación y desaparece la fase visible de calma."
+				% [p.search_duration, 1.0 / p.agitacion_decaimiento]
+			)
+		# RT-42: la Búsqueda se para a _distancia_llegada() del punto. Si eso
+		# alcanza el close_radius, un Player quieto en ese punto ya no se detecta.
+		if _distancia_llegada() >= p.close_radius:
+			avisos.append(
+				"la Búsqueda se para a %.0f px del punto y close_radius es %.0f: quedarse quieto pasaría a salvar del todo (cambia el sigilo)."
+				% [_distancia_llegada(), p.close_radius]
+			)
+	# DISTANCIA_PUNTO_RUTA se calculó con el paso por fotograma de Adaptación
+	# (4,7 px). Una velocidad que lo supere se salta los puntos de la ruta.
+	var paso: float = maxf(p.speed, maxf(p.alert_speed, p.wander_speed)) / float(Engine.physics_ticks_per_second)
+	if paso > DISTANCIA_PUNTO_RUTA:
+		avisos.append(
+			"recorre %.1f px por fotograma, más que DISTANCIA_PUNTO_RUTA (%.0f px): rebasará los puntos de la ruta."
+			% [paso, DISTANCIA_PUNTO_RUTA]
+		)
+	return avisos
+
+
+## A qué distancia da por alcanzado su destino final. TIENE que ser mayor que el
+## radio de separación (convención 4); ver _ready().
+func _distancia_llegada() -> float:
+	return separation_radius * 1.25
 
 
 func _ready() -> void:
@@ -265,7 +356,7 @@ func _ready() -> void:
 	# en el sitio indefinidamente.
 	#
 	# Sólo afecta a la búsqueda: la persecución ignora la llegada a propósito.
-	_agent.target_desired_distance = separation_radius * 1.25
+	_agent.target_desired_distance = _distancia_llegada()
 
 	# Los puntos intermedios, en cambio, se alcanzan casi encima: así dobla las
 	# esquinas en vez de recortarlas contra el muro (ver DISTANCIA_PUNTO_RUTA).
@@ -280,7 +371,7 @@ func _physics_process(delta: float) -> void:
 	_procesar_ataque(delta)
 
 	if not _navigation_started:
-		_try_start_navigation()
+		_try_start_navigation(delta)
 		return
 
 	# Decaimiento del medidor de agitación
@@ -290,7 +381,7 @@ func _physics_process(delta: float) -> void:
 	_evaluar_transiciones(_percibir())
 
 	# Cada conducta decide únicamente A DÓNDE quiere ir y si se detiene al
-	# llegar. El movimiento en sí es común a las tres y vive en _avanzar().
+	# llegar. El movimiento en sí es común a las cuatro y vive en _avanzar().
 	match _estado:
 		Estado.RUTINA:
 			_conducta_rutina(delta)
@@ -316,6 +407,10 @@ func cambiar_estado(nuevo: Estado) -> void:
 			nuevo = Estado.ALERTA if max_estado >= Estado.ALERTA else Estado.RUTINA
 		elif nuevo == Estado.BUSQUEDA:
 			nuevo = Estado.RUTINA
+		elif nuevo == Estado.ALERTA and max_estado < Estado.ALERTA:
+			# RT-33: techo 0 = «sólo Rutina». Un infectado decorativo o dormido
+			# no reacciona, y en Rutina tampoco puede golpear (decisión 2-B).
+			nuevo = Estado.RUTINA
 
 	if nuevo == _estado:
 		return
@@ -328,11 +423,24 @@ func cambiar_estado(nuevo: Estado) -> void:
 	# El merodeo es de cada episodio, no del infectado: al cambiar de conducta
 	# se olvida del destino que llevaba y elige uno nuevo desde donde esté.
 	#
-	# Eso es lo que hace que, tras perderte, se quede rondando el sitio de tu
-	# error en vez de regresar a ninguna parte — la decisión de la tarea 2.4,
-	# «volver a la rutina desde donde esté», cumplida sin código propio.
+	# La tarea 2.4 decidió «volver a la rutina desde donde esté»: el siguiente
+	# paseo sale de su posición actual. En la Búsqueda, además, cada destino se
+	# elige alrededor del sitio donde te perdió (RT-25).
 	_tiene_merodeo = false
 	_ya_en_la_memoria = false
+
+
+## El Player al que perseguía o buscaba ha muerto: lo avisa World. Da la caza
+## por terminada como al rendirse (RT-04 d): olvida el sitio y, con la agitación
+## que le queda, pasa a su fase visible de calma deambulando nervioso. Sin esto,
+## la búsqueda anclada (RT-25) lo dejaba rondando el sitio de la muerte, que suele
+## ser el punto de reaparición (decisión del desarrollador, 2026-12-08).
+## Los que no estaban cazando (Rutina, Alerta) no cambian.
+func dar_caza_por_terminada() -> void:
+	if _estado != Estado.PERSECUCION and _estado != Estado.BUSQUEDA:
+		return
+	_tiene_memoria = false
+	cambiar_estado(Estado.RUTINA)
 
 
 func estado_actual() -> Estado:
@@ -400,6 +508,7 @@ func _percibir() -> bool:
 	var jugador: Node2D = _jugador()
 	if jugador == null:
 		return false
+	_comprobar_contacto(jugador)
 
 	var distancia: float = global_position.distance_to(jugador.global_position)
 	
@@ -586,11 +695,18 @@ func _conducta_alerta(delta: float) -> void:
 ## Búsqueda **no se para**, porque acaba de perderte y ahí ese contrato no
 ## aplica — pararse dos segundos en ese momento se lee como «ha dejado de
 ## buscarme», que es justo lo contrario de lo que está pasando.
-func _merodear(delta: float, pausa: float) -> void:
+##
+## `anclado`: los destinos se eligen alrededor del sitio donde te perdió, no
+## alrededor de donde está él (la Búsqueda; ver _elegir_merodeo).
+func _merodear(delta: float, pausa: float, anclado: bool = false) -> void:
 	_detenerse_al_llegar = true
 
 	if not _tiene_merodeo:
-		if not _elegir_merodeo():
+		var elegido: bool = (
+			_elegir_merodeo(_ultima_posicion_conocida, vision_radius, true) if anclado
+			else _elegir_merodeo(global_position, wander_radius, false)
+		)
+		if not elegido:
 			# Ningún sitio válido cerca: se queda quieto y lo reintenta al
 			# fotograma siguiente. El peor caso es quedarse parado.
 			_tiene_destino = false
@@ -616,17 +732,29 @@ func _merodear(delta: float, pausa: float) -> void:
 ##
 ## En anillo y no en disco: con una distancia mínima, para que no dé saltitos de
 ## veinte píxeles que se leerían como un temblor en vez de como merodeo.
-func _elegir_merodeo() -> bool:
+##
+## El anillo se centra en `centro` con radio `radio`: en Rutina y Alerta es su
+## propia posición y wander_radius, así que va derivando por el mapa. En la
+## Búsqueda (RT-25, decisión del desarrollador) es el sitio donde te perdió y su
+## vision_radius: ronda ese sitio y no se aleja de él. Con `anclado`, además, un
+## punto que la malla desplace fuera del círculo se descarta.
+func _elegir_merodeo(centro: Vector2, radio: float, anclado: bool) -> bool:
 	var mapa: RID = _agent.get_navigation_map()
-	var minimo: float = wander_radius * 0.5
+	var minimo: float = radio * 0.5
 
 	for _intento in INTENTOS_MERODEO:
 		var rumbo := Vector2.from_angle(randf() * TAU)
-		var tanteo: Vector2 = global_position + rumbo * randf_range(minimo, wander_radius)
+		var tanteo: Vector2 = centro + rumbo * randf_range(minimo, radio)
 
 		# La malla devuelve el punto navegable más cercano al tanteo, que puede
 		# quedarse pegado al infectado si el tanteo cayó dentro de un muro.
 		var punto: Vector2 = NavigationServer2D.map_get_closest_point(mapa, tanteo)
+		# Un punto que no es de su malla (mapa vacío o de la carga anterior,
+		# RT-34) no es un destino: es el (0, 0) de «todavía no sé».
+		if not _es_de_mi_malla(mapa, punto):
+			continue
+		if anclado and punto.distance_to(centro) > radio:
+			continue
 		if global_position.distance_to(punto) >= minimo:
 			_destino_merodeo = punto
 			_tiene_merodeo = true
@@ -641,7 +769,9 @@ func _elegir_merodeo() -> bool:
 ## entregarle el destino, la navegación contesta «terminada» simplemente porque
 ## todavía no tiene nada que recorrer.
 func _llego_a(punto: Vector2) -> bool:
-	return _agent.target_position.is_equal_approx(punto) and _agent.is_navigation_finished()
+	# Sin ninguna ruta entregada todavía, el agente tiene target_position (0,0) y
+	# se da por terminado: «llegar» a (0,0) salía cierto por casualidad (RT-34).
+	return _ruta_entregada and _agent.target_position.is_equal_approx(punto) and _agent.is_navigation_finished()
 
 
 func _conducta_persecucion() -> void:
@@ -674,9 +804,9 @@ func _conducta_busqueda(delta: float) -> void:
 	_search_countdown -= delta
 	if _search_countdown <= 0.0:
 		# Al rendirse olvida dónde te vio. La agitación que le queda lo devolverá
-		# a Alerta, y Alerta con memoria camina al punto recordado y se planta
-		# allí, inmóvil, hasta calmarse (RT-04). Sin memoria, esa agitación se
-		# gasta deambulando nervioso: se le ve calmarse en vez de congelarse.
+		# a Alerta, y con memoria Alerta volvería caminando al punto recordado
+		# antes de calmarse; sin memoria, esa agitación se gasta deambulando
+		# nervioso desde donde está: se le ve calmarse (RT-04 d).
 		_tiene_memoria = false
 		cambiar_estado(Estado.RUTINA)
 		return
@@ -693,9 +823,10 @@ func _conducta_busqueda(delta: float) -> void:
 
 	# Está donde te vio y no te ha encontrado. Afloja el paso y registra la zona
 	# hasta que se le acabe la memoria. Merodear alrededor del punto es buscar:
-	# el ciclo elige sus destinos cerca de donde está, así que ronda sin irse.
+	# cada destino se elige alrededor de ese punto, a lo que alcanza su vista,
+	# así que ronda el sitio sin irse (RT-25).
 	_velocidad_actual = wander_speed
-	_merodear(delta, 0.0)
+	_merodear(delta, 0.0, true)
 
 
 # --- Movimiento común --------------------------------------------------------
@@ -713,6 +844,10 @@ func _avanzar(delta: float) -> void:
 			# de dónde viene la dirección: allí del joystick, aquí de la navegación.
 			var next_point: Vector2 = _agent.get_next_path_position()
 			deseada = global_position.direction_to(next_point) * _velocidad_actual
+
+	# Ya te tiene al alcance: no se mete en tu centro (ver DISTANCIA_CONTACTO).
+	if _estado == Estado.PERSECUCION and global_position.distance_to(_ultima_posicion_conocida) < DISTANCIA_CONTACTO:
+		deseada = Vector2.ZERO
 
 	# Se guarda antes de sumar la repulsión, porque esto es a dónde QUIERE ir.
 	# La mirada lee este dato y no la velocidad final: si leyera la velocidad,
@@ -762,7 +897,49 @@ func _draw() -> void:
 	draw_arc(Vector2.ZERO, close_radius, 0.0, TAU, 32, ROJO_CERCA, 2.0)
 
 
-func _try_start_navigation() -> void:
+## Pone la región de navegación de su mundo (la llama World al crearlo). RID()
+## vacío significa «mi mundo no tiene malla»: no arrancará y lo avisará (RT-40).
+## Un infectado colocado a mano, sin esta llamada, acepta cualquier región.
+func usar_region_de_navegacion(region: RID) -> void:
+	_region_esperada = region
+	_region_asignada = true
+
+
+## Si `punto` está sobre la malla de SU mundo. Sincronizado no significa que ya
+## tenga suelo: en Godot 4.6 la malla entra en el mapa de forma asíncrona y la
+## primera iteración puede llegar vacía, con map_get_closest_point() devolviendo
+## (0,0) (FIX-NAV-01). Y tras recargar la escena, el suelo que aparece puede ser
+## el de la carga anterior (RT-34): por eso, si World dijo cuál es su región,
+## el dueño del punto más cercano tiene que ser ésa.
+func _es_de_mi_malla(mapa: RID, punto: Vector2) -> bool:
+	var dueno: RID = NavigationServer2D.map_get_closest_point_owner(mapa, punto)
+	if not dueno.is_valid():
+		return false
+	if _region_asignada:
+		return _region_esperada.is_valid() and dueno == _region_esperada
+	return true
+
+
+## RT-40: no distinguir «la malla aún no ha entrado» de «no hay malla» dejaba a
+## los infectados como estatuas ciegas para siempre y sin ningún aviso. Pasado
+## ESPERA_MAXIMA_MALLA avisa una vez con el motivo; sigue esperando por si llega.
+func _vigilar_espera_de_malla(mapa: RID, delta: float) -> void:
+	_esperando_malla += delta
+	if _aviso_sin_malla_dado or _esperando_malla < ESPERA_MAXIMA_MALLA:
+		return
+	_aviso_sin_malla_dado = true
+	var motivo: String = "la malla de su mundo no ha entrado en el mapa de navegación"
+	if _region_asignada and not _region_esperada.is_valid():
+		motivo = "su mundo no tiene nodo Navigation"
+	elif NavigationServer2D.map_get_regions(mapa).is_empty():
+		motivo = "el mapa de navegación no tiene ninguna región"
+	push_warning(
+		"Infectado '%s': lleva %.1f s sin malla de navegación (%s). No se moverá ni percibirá hasta que la haya."
+		% [name, _esperando_malla, motivo]
+	)
+
+
+func _try_start_navigation(delta: float) -> void:
 	# El servidor de navegación no está operativo al arrancar: necesita varios
 	# fotogramas de física para sincronizar el mapa. Antes de eso, cualquier
 	# consulta devuelve (0,0) — que parece «aquí no hay suelo» y en realidad
@@ -772,15 +949,8 @@ func _try_start_navigation() -> void:
 	# dispositivo. map_get_iteration_id() vale 0 hasta la primera sincronización,
 	# así que preguntamos al servidor en lugar de adivinar.
 	var mapa: RID = _agent.get_navigation_map()
-	if NavigationServer2D.map_get_iteration_id(mapa) == 0:
-		return
-
-	# Sincronizado no significa que ya tenga suelo. En Godot 4.6 la malla entra
-	# en el mapa de forma asíncrona: la primera iteración puede llegar vacía, y
-	# entonces map_get_closest_point() devuelve (0,0) y el primer merodeo lo toma
-	# como destino (los tres infectados iban a la esquina al arrancar). Hasta que
-	# algún polígono del mapa sea dueño del punto más cercano, no hay malla.
-	if not NavigationServer2D.map_get_closest_point_owner(mapa, global_position).is_valid():
+	if NavigationServer2D.map_get_iteration_id(mapa) == 0 or not _es_de_mi_malla(mapa, global_position):
+		_vigilar_espera_de_malla(mapa, delta)
 		return
 
 	# Desfase inicial aleatorio dentro del propio intervalo: reparte a los
@@ -830,26 +1000,50 @@ func _separation() -> Vector2:
 # --- Ataque y Daño -----------------------------------------------------------
 
 func _procesar_ataque(delta: float) -> void:
+	# El temporizador mide el tiempo desde el último golpe y corre SIEMPRE,
+	# esté el Player dentro o fuera del alcance (RT-18). Antes se ponía a cero al
+	# salir, así que salir y volver a entrar daba un golpe nuevo al instante: la
+	# cadencia la marcaban las reentradas y no attack_cooldown.
+	_attack_timer = maxf(_attack_timer - delta, 0.0)
+
 	if _target_in_range == null:
 		return
 
 	if not is_instance_valid(_target_in_range) or not _target_in_range.is_in_group(PLAYER_GROUP):
 		_target_in_range = null
-		_attack_timer = 0.0
 		return
 
 	# Lo tiene encima pero no puede golpearle (no le ha notado, o está
-	# protegido). El temporizador se queda listo, así que el primer golpe llega
-	# en cuanto puede y no un cooldown después. Sin esto, quien ya estuviera
-	# encima no le pegaría nunca: body_entered sólo se dispara al entrar.
+	# protegido). Como el temporizador sigue corriendo, el golpe llega en cuanto
+	# puede, sin esperar otro cooldown. Sin esto, quien ya estuviera encima no
+	# le pegaría nunca: body_entered sólo se dispara al entrar.
 	if not _puede_golpear(_target_in_range):
-		_attack_timer = 0.0
 		return
 
-	_attack_timer -= delta
 	if _attack_timer <= 0.0:
 		_attack_timer = attack_cooldown
 		_aplicar_dano_al_objetivo()
+
+
+## Una vez por infectado, la primera vez que percibe al Player: el alcance del
+## golpe (radio del AttackArea + media silueta del Player) vive en dos escenas
+## distintas, y si DISTANCIA_CONTACTO lo alcanza, al perseguir se pararía sin
+## llegar a golpear. No rompe nada visible, así que tiene que gritar (convención 7).
+func _comprobar_contacto(jugador: Node2D) -> void:
+	if _contacto_comprobado:
+		return
+	_contacto_comprobado = true
+	if _attack_area == null or not jugador.has_method("media_silueta"):
+		return
+	var forma := _attack_area.get_node_or_null("CollisionShape2D") as CollisionShape2D
+	if forma == null or not (forma.shape is CircleShape2D):
+		return
+	var alcance: float = (forma.shape as CircleShape2D).radius + jugador.media_silueta()
+	if DISTANCIA_CONTACTO >= alcance:
+		push_warning(
+			"Infectado: DISTANCIA_CONTACTO (%.0f px) no queda por debajo del alcance del golpe (%.0f px): al perseguir se parará sin llegar a golpear."
+			% [DISTANCIA_CONTACTO, alcance]
+		)
 
 
 ## Si el Player está protegido tras reaparecer (RT-16): ni se le percibe ni se
@@ -863,7 +1057,9 @@ func _esta_protegido(jugador: Node) -> bool:
 ## así que «haberte detectado» queda incluido. Pasar a su espalda sin que te
 ## note no te hace daño, en ninguna fase. Y nunca a un Player protegido (RT-16).
 func _puede_golpear(jugador: Node) -> bool:
-	return _estado != Estado.RUTINA and not _esta_protegido(jugador)
+	# RT-14: con daño 0 (un infectado inofensivo) ni lo intenta; si no,
+	# HealthComponent rechazaría cada golpe con un aviso en consola.
+	return damage_amount > 0.0 and _estado != Estado.RUTINA and not _esta_protegido(jugador)
 
 
 func _aplicar_dano_al_objetivo() -> void:
@@ -883,14 +1079,16 @@ func _on_attack_area_body_entered(body: Node2D) -> void:
 		return
 
 	_target_in_range = body
-	if not _puede_golpear(body):
-		_attack_timer = 0.0
+	# El primer contacto golpea al instante (tarea 4.1), pero sólo si ya pasó
+	# el cooldown desde el último golpe: volver a entrar no lo salta (RT-18).
+	if not _puede_golpear(body) or _attack_timer > 0.0:
 		return
 	_attack_timer = attack_cooldown
 	_aplicar_dano_al_objetivo()
 
 
 func _on_attack_area_body_exited(body: Node2D) -> void:
+	# Salir del alcance ya no reinicia el temporizador (RT-18): sigue contando
+	# el tiempo desde el último golpe.
 	if body == _target_in_range:
 		_target_in_range = null
-		_attack_timer = 0.0

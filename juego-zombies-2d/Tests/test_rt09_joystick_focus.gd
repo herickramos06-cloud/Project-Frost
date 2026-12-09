@@ -37,7 +37,12 @@ func _assert(label: String, cond: bool) -> void:
 func _run_all() -> void:
 	print("\n=== TEST INTEGRACION RT-09 (main.tscn real) ===\n")
 
+	# REF-01 (auditoría 2026-12-08): la raíz de la prueba en ALWAYS y main en
+	# PAUSABLE explícito. Si main heredase ALWAYS, la pausa no le afectaría y la
+	# prueba de pausa daría verde con el fallo presente.
+	process_mode = Node.PROCESS_MODE_ALWAYS
 	var main := MAIN_SCENE.instantiate()
+	main.process_mode = Node.PROCESS_MODE_PAUSABLE
 	add_child(main)
 	await get_tree().process_frame
 	await get_tree().process_frame
@@ -56,6 +61,11 @@ func _run_all() -> void:
 	await _test_notificacion_suelta("WM_WINDOW_FOCUS_OUT", NOTIFICATION_WM_WINDOW_FOCUS_OUT)
 
 	await _test_soltar_tardio_es_inofensivo()
+
+	# RT-21 (auditoría 2026-12-08): pausa del árbol, ocultación y salida del árbol.
+	await _test_pausa_del_arbol()
+	await _test_ocultar(main)
+	await _test_salir_del_arbol(main)
 
 
 ## Apoya un dedo dentro de la base y comprueba que InputManager recibe el vector.
@@ -133,3 +143,79 @@ func _test_soltar_tardio_es_inofensivo() -> void:
 	_assert("un toque nuevo tras perder el foco vuelve a mover", repulsado)
 	_enviar_toque(false, Vector2.ZERO)
 	await get_tree().process_frame
+
+
+## RT-21: con el árbol en pausa el Control no recibe el evento de soltar. Al
+## pausarse tiene que soltarse solo, y al reanudar el personaje no camina.
+func _test_pausa_del_arbol() -> void:
+	var pulsado: bool = await _pulsar()
+	get_tree().paused = true
+	await get_tree().process_frame
+	await get_tree().process_frame
+	var en_pausa: Vector2 = InputManager.get_move_direction()
+	get_tree().paused = false
+	await get_tree().process_frame
+	_assert(
+		"[RT-21 pausa] con el dedo apoyado, pausar suelta el joystick (vector %s)" % str(en_pausa),
+		pulsado and en_pausa == Vector2.ZERO and not _joystick.is_active()
+	)
+	# Un dedo nuevo arrastrando lejos de la base no debe «secuestrar» el joystick.
+	var arrastre := InputEventScreenDrag.new()
+	arrastre.index = INDICE_DEDO
+	arrastre.position = Vector2(1100, 300)
+	get_viewport().push_input(arrastre, true)
+	await get_tree().process_frame
+	_assert(
+		"[RT-21 pausa] tras reanudar, un arrastre lejos de la base no mueve (vector %s)" % str(InputManager.get_move_direction()),
+		not _joystick.is_active() and InputManager.get_move_direction() == Vector2.ZERO
+	)
+	_enviar_toque(false, Vector2.ZERO)
+	await get_tree().process_frame
+
+
+## RT-21: ocultar el HUD (una cinemática) con el dedo apoyado lo suelta, y
+## mientras está oculto no responde a los toques.
+func _test_ocultar(main: Node) -> void:
+	var capa: CanvasLayer = main.get_node("VirtualJostick")
+	var pulsado: bool = await _pulsar()
+	capa.visible = false
+	await get_tree().process_frame
+	_assert(
+		"[RT-21 ocultar] ocultar el joystick con el dedo apoyado lo suelta (vector %s)" % str(InputManager.get_move_direction()),
+		pulsado and not _joystick.is_active() and InputManager.get_move_direction() == Vector2.ZERO
+	)
+	var oculto_responde: bool = await _pulsar()
+	_assert("[RT-21 ocultar] oculto, un toque sobre la base no lo activa", not oculto_responde)
+	_enviar_toque(false, Vector2.ZERO)
+	capa.visible = true
+	await get_tree().process_frame
+	var visible_responde: bool = await _pulsar()
+	_assert("[RT-21 ocultar] al volver a mostrarse responde de nuevo", visible_responde)
+	_enviar_toque(false, Vector2.ZERO)
+	await get_tree().process_frame
+
+
+## RT-21: liberar la escena (game over, reinicio o cambio de zona) con el dedo
+## apoyado deja InputManager limpio: el Player de la escena nueva no camina solo.
+func _test_salir_del_arbol(main: Node) -> void:
+	var pulsado: bool = await _pulsar()
+	main.queue_free()
+	await get_tree().process_frame
+	await get_tree().process_frame
+	var tras_liberar: Vector2 = InputManager.get_move_direction()
+	var nueva := MAIN_SCENE.instantiate()
+	add_child(nueva)
+	await get_tree().physics_frame
+	var player: Node2D = nueva.get_node("World/Player")
+	var inicio: Vector2 = player.global_position
+	for f in 30:
+		await get_tree().physics_frame
+	var recorrido: float = player.global_position.distance_to(inicio)
+	_assert(
+		"[RT-21 escena] liberar la escena con el dedo apoyado deja el vector a cero (%s)" % str(tras_liberar),
+		pulsado and tras_liberar == Vector2.ZERO
+	)
+	_assert("[RT-21 escena] el Player de la escena nueva no camina solo (%.1f px en 30 fotogramas)" % recorrido, recorrido < 1.0)
+	nueva.queue_free()
+	await get_tree().process_frame
+

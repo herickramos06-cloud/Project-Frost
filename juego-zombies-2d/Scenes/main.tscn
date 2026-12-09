@@ -5,7 +5,6 @@
 [ext_resource type="PackedScene" uid="uid://dk1kmxrw3u35l" path="res://Scenes/World/world.tscn" id="4_jjvhh"]
 
 [node name="Game" type="Node2D" unique_id=1170746713]
-y_sort_enabled = true
 
 [node name="World" parent="." unique_id=1650684174 instance=ExtResource("4_jjvhh")]
 

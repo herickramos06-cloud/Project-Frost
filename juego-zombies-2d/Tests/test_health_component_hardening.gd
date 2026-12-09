@@ -21,6 +21,8 @@ func _init() -> void:
 	_run_ra02_tests()
 	_run_rt01_regression_tests()
 	_run_rt16_grant_tests()
+	_run_rt44_tests()
+	_run_rt43_tests()
 
 	print("\n=== RESUMEN: %d PASS, %d FAIL ===" % [_passed, _failed])
 	quit(1 if _failed > 0 else 0)
@@ -315,3 +317,64 @@ func _run_rt16_grant_tests() -> void:
 	hc_mal.grant_invulnerability(3.0)
 	_assert("RT-16: muerto, grant_invulnerability() no hace nada", hc_mal.is_dead() and not hc_mal.is_invulnerable())
 	hc_mal.free()
+
+
+# ---------------------------------------------------------------------------
+# RT-43: un solo reloj de protección
+# ---------------------------------------------------------------------------
+func _run_rt43_tests() -> void:
+	print("[RT-43] protección en un solo reloj")
+
+	# La protección bloquea el daño, caduca y no la acorta otra más corta.
+	var hc := _make_hc(100.0)
+	hc.grant_protection(3.0)
+	hc.grant_protection(1.0)
+	var bloqueado: bool = hc.take_damage(10.0)
+	hc._physics_process(2.9)
+	var aun_protegido: bool = hc.is_protected()
+	hc._physics_process(0.2)
+	var tras_caducar: bool = hc.take_damage(10.0)
+	_assert(
+		"RT-43: grant_protection(3) bloquea 3 s, una más corta no la acorta y caduca (salud 90)",
+		bloqueado == false and aun_protegido and not hc.is_protected() and tras_caducar and hc.current_health() == 90.0
+	)
+	_assert("RT-43: la protección no cuenta como invulnerabilidad por golpe", not hc.is_invulnerable())
+
+	# Valores inválidos, muerto y reset().
+	hc.grant_protection(0.0)
+	hc.grant_protection(-1.0)
+	hc.grant_protection(NAN)
+	hc.grant_protection(INF)
+	_assert("RT-43: 0, negativo, NaN e INF se rechazan", not hc.is_protected())
+	hc.grant_protection(2.0)
+	hc.reset()
+	_assert("RT-43: reset() también quita la protección", not hc.is_protected() and hc.protection_remaining() == 0.0)
+	hc.take_damage(999.0)
+	hc.grant_protection(3.0)
+	_assert("RT-43: a un muerto no se le protege", hc.is_dead() and not hc.is_protected())
+	hc.free()
+
+
+# ---------------------------------------------------------------------------
+# RT-44: todo el estado se fija antes de avisar
+# ---------------------------------------------------------------------------
+func _run_rt44_tests() -> void:
+	print("[RT-44] oyentes reentrantes de health_changed")
+
+	# Un oyente de health_changed que vuelve a dañar no provoca un died doble.
+	var hc2 := _make_hc(10.0)
+	var muertes: Array = []
+	hc2.died.connect(func(): muertes.append(true))
+	hc2.health_changed.connect(func(_c: float, _m: float): hc2.take_damage(5.0))
+	hc2.take_damage(10.0)
+	_assert("RT-44: un oyente reentrante no duplica died (%d emisión)" % muertes.size(), muertes.size() == 1 and hc2.is_dead())
+	hc2.free()
+
+	# RT-44: con i-frames, el oyente reentrante no salta la invulnerabilidad.
+	var hc3 := _make_hc(100.0, 0.5)
+	var aplicados: Array = []
+	hc3.health_changed.connect(func(_c: float, _m: float): aplicados.append(hc3.take_damage(5.0)))
+	hc3.take_damage(10.0)
+	_assert("RT-44: el oyente reentrante respeta los i-frames (salud 90)", hc3.current_health() == 90.0)
+	hc3.free()
+

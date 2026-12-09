@@ -59,6 +59,12 @@ var _invulnerable: bool = false
 var _invulnerability_timer: float = 0.0
 var _initialized: bool = false
 
+# Protección: segundos en los que no recibe daño y los infectados no lo ven
+# (ver grant_protection). Es el ÚNICO reloj de la protección (RT-43): antes
+# había otro en el Player y podían discrepar. Va aparte de la invulnerabilidad
+# por golpe para que reset() y los i-frames no se pisen.
+var _proteccion_restante: float = 0.0
+
 
 func _ready() -> void:
 	_sanitize_max_health()
@@ -68,6 +74,8 @@ func _ready() -> void:
 
 
 func _physics_process(delta: float) -> void:
+	if _proteccion_restante > 0.0:
+		_proteccion_restante = maxf(_proteccion_restante - delta, 0.0)
 	if not _invulnerable:
 		return
 	_invulnerability_timer -= delta
@@ -75,9 +83,9 @@ func _physics_process(delta: float) -> void:
 		_invulnerable = false
 
 
-## Resta `amount` puntos de salud. Respeta la invulnerabilidad y no hace nada
-## si ya está muerto. Rechaza cantidades negativas, cero y no finitas (NaN,
-## INF). Devuelve true si el daño se aplicó.
+## Resta `amount` puntos de salud. Respeta la invulnerabilidad y la protección,
+## y no hace nada si ya está muerto. Rechaza cantidades negativas, cero y no
+## finitas (NaN, INF). Devuelve true si el daño se aplicó.
 func take_damage(amount: float) -> bool:
 	# --- RT-01: rechazo de valores inválidos ---
 	if not is_finite(amount) or amount <= 0.0:
@@ -86,18 +94,22 @@ func take_damage(amount: float) -> bool:
 			% str(amount)
 		)
 		return false
-	if _dead or _invulnerable:
+	if _dead or _invulnerable or is_protected():
 		return false
 
+	# --- RT-44: todo el estado se fija ANTES de avisar ---
+	# Un oyente de health_changed que volviera a dañar (un HUD, un sangrado)
+	# entraba con _dead aún en false y provocaba un died doble.
 	_current_health = clampf(_current_health - amount, 0.0, max_health)
-	health_changed.emit(_current_health, max_health)
-
+	var murio: bool = _current_health <= 0.0
+	if murio:
+		_dead = true
 	if invulnerability_duration > 0.0:
 		_invulnerable = true
 		_invulnerability_timer = invulnerability_duration
 
-	if _current_health <= 0.0:
-		_dead = true
+	health_changed.emit(_current_health, max_health)
+	if murio:
 		died.emit()
 
 	return true
@@ -120,9 +132,38 @@ func grant_invulnerability(seconds: float) -> void:
 	_invulnerable = true
 
 
-## Si ahora mismo no puede recibir daño.
+## Si ahora mismo no puede recibir daño por invulnerabilidad (la de cada golpe
+## o la de grant_invulnerability). La protección se pregunta con is_protected().
 func is_invulnerable() -> bool:
 	return _invulnerable
+
+
+## Protección al reaparecer (RT-16) y, más adelante, al volver de un checkpoint
+## o de una cinemática: durante `seconds` no recibe daño y los infectados no lo
+## perciben ni le atacan (lo preguntan a través de Player.is_protected()).
+## Nunca acorta una protección que ya dure más. Rechaza segundos no positivos o
+## no finitos con un aviso, y no hace nada si ya está muerto: un «muerto
+## protegido» no tiene sentido (RT-43).
+func grant_protection(seconds: float) -> void:
+	if not is_finite(seconds) or seconds <= 0.0:
+		push_warning(
+			"HealthComponent: grant_protection() rechazó seconds = %s (debe ser un float positivo finito)."
+			% str(seconds)
+		)
+		return
+	if _dead:
+		return
+	_proteccion_restante = maxf(_proteccion_restante, seconds)
+
+
+## Si está protegido ahora mismo (ver grant_protection()).
+func is_protected() -> bool:
+	return _proteccion_restante > 0.0
+
+
+## Segundos de protección que quedan; 0 si no está protegido.
+func protection_remaining() -> float:
+	return _proteccion_restante
 
 
 ## Salud actual. Lectura externa sin exponer el campo.
@@ -135,14 +176,17 @@ func is_dead() -> bool:
 	return _dead
 
 
-## Restaura la salud al máximo y levanta el flag de muerte.
-## Pensado para el respawn de la tarea 4.2.
+## Deja el componente como recién creado: salud al máximo, sin muerte, sin
+## invulnerabilidad y sin protección. No revive al Player por sí solo (no le
+## devuelve el grupo ni la física): hoy la reaparición crea un Player nuevo
+## (RT-06), y un revivir futuro tendrá que hacer también esa parte (RT-43).
 func reset() -> void:
 	_sanitize_max_health()
 	_sanitize_invulnerability_duration()
 	_dead = false
 	_invulnerable = false
 	_invulnerability_timer = 0.0
+	_proteccion_restante = 0.0
 	_current_health = max_health
 	health_changed.emit(_current_health, max_health)
 

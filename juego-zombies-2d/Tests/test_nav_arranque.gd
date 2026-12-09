@@ -27,7 +27,17 @@ func _ready() -> void:
 	var semilla: int = _semilla()
 	print("Semilla: %d" % semilla)
 	seed(semilla)
-	await _run()
+	# RT-34 (auditoría 2026-12-08): tres cargas seguidas de main.tscn, como un
+	# game over o un reinicio. Al recargar, el mapa conserva un instante la
+	# región de la carga anterior.
+	var main: Node = await _run("carga 1")
+	for carga in [2, 3]:
+		main.queue_free()
+		await get_tree().process_frame
+		main = await _run("carga %d (recarga)" % carga)
+	main.queue_free()
+	await get_tree().process_frame
+	await _sin_malla()
 	print("\n=== RESUMEN INTEGRACION NAV-ARRANQUE: %d PASS, %d FAIL ===" % [_passed, _failed])
 	get_tree().quit(1 if _failed > 0 else 0)
 
@@ -48,15 +58,17 @@ func _assert(label: String, cond: bool) -> void:
 		print("  FAIL  %s" % label)
 
 
-func _run() -> void:
-	print("\n=== TEST NAV-ARRANQUE (main.tscn real) ===\n")
+func _run(etiqueta: String) -> Node:
+	print("\n=== TEST NAV-ARRANQUE (main.tscn real) · %s ===\n" % etiqueta)
 	var main := MAIN_SCENE.instantiate()
 	add_child(main)
 
-	var infectados: Array[Node] = get_tree().get_nodes_in_group(&"infected")
+	var infectados: Array[Node] = main.get_node("World").get_children().filter(
+		func(n: Node) -> bool: return n.is_in_group(&"infected")
+	)
 	_assert("main.tscn crea infectados (%d)" % infectados.size(), not infectados.is_empty())
 	if infectados.is_empty():
-		return
+		return main
 
 	var mapa: RID = (infectados[0].get_node("NavigationAgent2D") as NavigationAgent2D).get_navigation_map()
 	var primer_destino: Dictionary = {}   # infectado -> destino de merodeo
@@ -82,7 +94,7 @@ func _run() -> void:
 				desde[inf] = (inf as Node2D).global_position
 
 	for inf in infectados:
-		var nombre: String = "%s (%s)" % [inf.name, inf.get("profile").resource_path.get_file()]
+		var nombre: String = "%s · %s (%s)" % [etiqueta, inf.name, inf.get("profile").resource_path.get_file()]
 		_assert("[%s] elige un primer destino de merodeo" % nombre, primer_destino.has(inf))
 		if not primer_destino.has(inf):
 			continue
@@ -102,3 +114,25 @@ func _run() -> void:
 			"[%s] el primer destino está a su alcance (%.0f px ≤ %.0f px)" % [nombre, origen.distance_to(destino), alcance],
 			origen.distance_to(destino) <= alcance
 		)
+	return main
+
+
+## RT-40: sin nodo Navigation (un mapa sin malla, o un horneado fallido) los
+## infectados no pueden arrancar, pero tienen que avisar en vez de quedarse
+## como estatuas en silencio.
+func _sin_malla() -> void:
+	print("=== TEST NAV-ARRANQUE · mapa sin malla de navegación ===")
+	var main := MAIN_SCENE.instantiate()
+	main.get_node("World/Navigation").free()
+	add_child(main)
+	var infectados: Array[Node] = main.get_node("World").get_children().filter(
+		func(n: Node) -> bool: return n.is_in_group(&"infected")
+	)
+	for f in 180:
+		await get_tree().physics_frame
+	var avisados: int = infectados.filter(func(n: Node) -> bool: return n.get("_aviso_sin_malla_dado") == true).size()
+	var arrancados: int = infectados.filter(func(n: Node) -> bool: return n.get("_navigation_started")).size()
+	print("  infectados %d · arrancados %d · con aviso «sin malla» %d" % [infectados.size(), arrancados, avisados])
+	_assert("[RT-40] sin malla, todos avisan en vez de esperar en silencio (%d de %d)" % [avisados, infectados.size()], avisados == infectados.size() and infectados.size() > 0)
+	main.queue_free()
+	await get_tree().process_frame

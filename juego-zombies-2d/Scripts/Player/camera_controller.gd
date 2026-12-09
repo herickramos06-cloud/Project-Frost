@@ -93,7 +93,9 @@ func _find_target() -> Node2D:
 	return null
 
 
-## Permite reasignar explícitamente el objetivo (útil para el respawn en 4.2).
+## Permite reasignar explícitamente el objetivo. Hoy nadie lo llama: la cámara
+## encuentra al Player reaparecido sola, por el grupo «player», y el barrido al
+## reaparecer se mantiene por decisión de diseño (RT-07).
 func set_target(new_target: Node2D, instant: bool = false) -> void:
 	_follow_target = new_target
 	if instant and _is_target_valid(_follow_target):
