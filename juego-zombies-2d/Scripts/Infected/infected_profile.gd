@@ -43,8 +43,25 @@ extends Resource
 ## Apertura total del cono de visión, en grados.
 @export_range(10.0, 360.0, 5.0) var vision_angle: float = 100.0
 
-## Radio de detección a 360° (a quemarropa), en píxeles.
+## Radio de detección a 360° (a quemarropa), en píxeles. Ahí también oye
+## moverse al Player aunque vaya agachado.
 @export_range(0.0, 500.0, 1.0, "or_greater") var close_radius: float = 64.0
+
+
+@export_group("Oído")
+
+## Hasta dónde oye un ruido de caminar (nivel 1), en píxeles. Un ruido de nivel
+## N llega N veces más lejos: correr (3) se oye al triple. Atraviesa muros.
+@export_range(0.0, 1000.0, 1.0, "or_greater") var hearing_radius: float = 96.0
+
+## Ruido mínimo que le inquieta, en la escala del Player (agachado 0, caminar 1,
+## correr 3). Con 3 sólo oye correr.
+@export_range(0.0, 10.0, 0.1, "or_greater") var noise_threshold: float = 1.0
+
+## Cuánto le sube la sospecha (la agitación) por segundo y por unidad de ruido
+## mientras te oye. Si supera al decaimiento, oírte sin parar acaba llenando el
+## medidor y te persigue.
+@export_range(0.0, 5.0, 0.01, "or_greater") var agitacion_por_ruido: float = 0.16
 
 
 @export_group("Merodeo")

@@ -143,7 +143,7 @@
       <div><dt>Hito destino</dt><dd>009 · Infectado</dd></div>
       <div><dt>Arquitectura</dt><dd>Fase + agitación</dd></div>
       <div><dt>Último cerrado</dt><dd>Paso 7 · 13 nov</dd></div>
-      <div><dt>Decisiones</dt><dd>8 cerradas · 2 abiertas (010)</dd></div>
+      <div><dt>Decisiones</dt><dd>10 de 10 cerradas</dd></div>
     </dl>
   </header>
 
@@ -571,7 +571,7 @@
   <section>
     <span class="sec-num">09 — Pasos</span>
     <h2>El orden de construcción</h2>
-    <p class="sec-note">Ocho pasos, los ocho cerrados entre el 9 sep y el 13 nov de 2026. Cada uno con su prueba de que funciona: si no la pasaba, no se avanzaba al siguiente. Los pasos 8 y 9 son lo que viene: el oído (Hito 010) y, tras el 011, el combate decidido el 8 dic.</p>
+    <p class="sec-note">Ocho pasos, los ocho cerrados entre el 9 sep y el 13 nov de 2026. Cada uno con su prueba de que funciona: si no la pasaba, no se avanzaba al siguiente. El paso 8, el oído, quedó hecho el 11 dic; el 9 es el combate, tras el 011.</p>
 
     <div class="paso">
       <div class="paso-n"><b>0</b><span class="settled">Hecho · 9 sep</span></div>
@@ -685,13 +685,13 @@
     </div>
 
     <div class="paso">
-      <div class="paso-n"><b>8</b><span>Hito 010 · en curso</span></div>
+      <div class="paso-n"><b>8</b><span class="settled">Hecho · 9–11 dic</span></div>
       <div>
         <h3>Oído y ruido: el segundo sentido</h3>
         <p>Es el siguiente paso acordado el 8 dic 2026, y el 009 lo dejó preparado. La conducta de Alerta con memoria ya hace lo que un ruido necesita: ir al sitio, investigarlo y olvidarlo. Oír es, por tanto, <strong>escribir la memoria con el origen del ruido y subir la agitación</strong>; no hace falta tocar las conductas.</p>
-        <p>Dónde encaja: una función <code>_oir()</code> junto a <code>_percibir()</code>, que sigue siendo el único punto del script que sabe que el Player existe. El Player expone cuánto ruido hace (0 agachado o quieto, 1 caminando, 3 corriendo) con el mismo patrón que <code>media_silueta()</code> e <code>is_protected()</code>: el infectado pregunta, el Player no sabe de infectados. <em>Hecho el 9 dic (tarea 10.2):</em> <code>noise_level()</code> sale del modo y sólo suena en marcha, y <code>is_moving()</code> mide la velocidad que queda después de chocar. En la 10.3 la vista también debería preguntar <code>is_moving()</code> en vez de leerle la velocidad, para que ojo y oído compartan un solo umbral. El perfil de fase gana las dos columnas que le faltaban del GDD: radio de escucha (64 · 96 · 160 px) y umbral de ruido (3 · 1 · 1), así que Alteración sólo oye correr.</p>
-        <p><strong>Dos decisiones del desarrollador antes de escribirlo</strong> (sección 10): si el oído atraviesa muros, y si el ruido sostenido puede encender Persecución sin verte. Las recomendaciones del DEV son sí y no, respectivamente.</p>
-        <div class="ok"><b>Funciona si</b>Correr junto a un muro con un Hostilidad al otro lado lo pone en Alerta y lo trae al sitio sin que te haya visto. Agachado a 70 px de un Alteración, nada. Y la medición del roadmap: corriendo a 320 px/s en campo abierto se le abre distancia a un Hostilidad por primera vez.</div>
+        <p>Dónde encaja: una función <code>_oir()</code> junto a <code>_percibir()</code>, que sigue siendo el único punto del script que sabe que el Player existe. El Player expone cuánto ruido hace (0 agachado o quieto, 1 caminando, 3 corriendo) con el mismo patrón que <code>media_silueta()</code> e <code>is_protected()</code>: el infectado pregunta, el Player no sabe de infectados. <em>Hecho el 9 dic (tarea 10.2):</em> <code>noise_level()</code> sale del modo y sólo suena en marcha, y <code>is_moving()</code> mide la velocidad que queda después de chocar. Desde la 10.3 la vista también pregunta <code>is_moving()</code>, así que ojo y oído comparten un solo umbral. El perfil de fase gana las dos columnas que le faltaban del GDD: radio de escucha (64 · 96 · 160 px) y umbral de ruido (3 · 1 · 1), así que Alteración sólo oye correr.</p>
+        <p><strong>Decidido el 11 dic</strong> (sección 10): el oído atraviesa muros, y oírte sí puede llevar a la persecución. La vista y el oído llenan el mismo medidor de sospecha: la vista de golpe y el oído poco a poco, a <code>agitacion_por_ruido</code> × ruido por segundo contra el decaimiento de siempre. Lleno, te persigue, salvo Alteración. El radio de escucha del perfil es el de caminar y correr llega al triple; a quemarropa te oye aunque vayas agachado, y la persecución sigue mientras te vea o te oiga.</p>
+        <div class="ok"><b>Verificado el 11 dic · test_oido, 46/46</b>Correr junto a un muro con un Hostilidad al otro lado lo pone en Alerta y lo trae al sitio sin que te haya visto. Agachado a 70 px de un Alteración, nada. Y la medición del roadmap: corriendo a 320 px/s en campo abierto se le abre distancia a un Hostilidad por primera vez.</div>
       </div>
     </div>
 
@@ -710,7 +710,7 @@
   <section>
     <span class="sec-num">10 — Decisiones</span>
     <h2>Lo que tienes que decidir tú</h2>
-    <p class="sec-note">Las ocho originales están cerradas y el GDD v2 ya describe la relación entre las dos capas (§05). Las dos nuevas son del oído del Hito 010 y las decide el desarrollador antes de la tarea 10.3.</p>
+    <p class="sec-note">Las diez están cerradas: las ocho originales, que el GDD v2 ya refleja (§05), y las dos del oído, decididas por el desarrollador el 11 dic.</p>
 
     <div class="decision closed">
       <span class="dnum">1</span>
@@ -809,28 +809,30 @@
       </div>
     </div>
 
-    <div class="decision">
+    <div class="decision closed">
       <span class="dnum">9</span>
       <div>
-        <h3>¿El oído atraviesa muros?<span class="settled">Abierta · Hito 010</span></h3>
+        <h3>¿El oído atraviesa muros?<span class="settled">Cerrada · 11 dic</span></h3>
         <p>La vista se corta con un rayo contra la capa Mundo. Si el oído hiciera lo mismo, sería una segunda vista con otro radio y no aportaría una sensación nueva.</p>
         <span class="rec"><b>Recomendación del DEV</b>Que sí, sin rayo y con atenuación por distancia. Es lo que lo distingue de la vista y lo que hace peligroso correr por un pasillo con algo al otro lado de la pared. Si en el teléfono se siente injusto, el radio de escucha es un número en el perfil.</span>
+        <span class="rec final"><b>Decisión del desarrollador</b>Sí. Sólo cuenta la distancia, sin rayo: el radio del perfil es el de caminar y correr llega al triple.</span>
       </div>
     </div>
 
-    <div class="decision">
+    <div class="decision closed">
       <span class="dnum">10</span>
       <div>
-        <h3>¿El ruido sostenido enciende Persecución sin verte?<span class="settled">Abierta · Hito 010</span></h3>
+        <h3>¿El ruido sostenido enciende Persecución sin verte?<span class="settled">Cerrada · 11 dic</span></h3>
         <p>Hoy la agitación a 1,0 pasa de Alerta a Persecución. Si oír pudiera llevarla hasta ahí, correr al lado de un Hostilidad que no te ve lo pondría a perseguirte a ciegas.</p>
         <span class="rec"><b>Recomendación del DEV</b>Que no: el ruido tope la agitación por debajo de 1,0, así que te investiga en Alerta y sólo te caza si te ve. Respeta el círculo del GDD («oye algo → Alerta») y mantiene la vista como único disparador de la caza. Si se quiere que el ruido sostenido sí escale, es un tope numérico, no otra arquitectura.</span>
+        <span class="rec final"><b>Decisión del desarrollador</b>Sí, con un medidor de sospecha: oírte llena poco a poco el mismo medidor que la vista y, lleno, te persigue (Hostilidad y Adaptación; Adaptación, antes). Para que agacharse a dos pasos no sea un botón de desaparecer, a quemarropa te oye aunque vayas agachado, y la persecución sigue mientras te vea o te oiga.</span>
       </div>
     </div>
   </section>
 
   <footer>
     <span>Project Frost · Blueprint IA de Infectados</span>
-    <span>8 pasos cerrados · 8 decisiones cerradas · 2 abiertas para el 010 · actualizado el 8 dic 2026</span>
+    <span>pasos 0 a 8 cerrados · 10 decisiones cerradas · actualizado el 11 dic 2026</span>
   </footer>
 
 </div>

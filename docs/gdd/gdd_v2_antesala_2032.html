@@ -246,7 +246,7 @@
     <tbody>
       <tr><td>Movimiento top-down</td><td>8 direcciones, velocidad analógica por joystick</td><td>Core v1</td><td class="t good">Funcionando</td></tr>
       <tr><td>Caminar / correr / agacharse</td><td>Tres velocidades con distinto ruido generado</td><td>Core v1</td><td class="t good">Hecho · 10.1 y 10.2</td></tr>
-      <tr><td>Sistema de ruido</td><td>Cada acción genera un valor que los infectados detectan</td><td>Core v1</td><td class="t mid">Emitido · 10.2 · oído en 10.3</td></tr>
+      <tr><td>Sistema de ruido</td><td>Cada acción genera un valor que los infectados detectan</td><td>Core v1</td><td class="t good">Hecho · 10.2 y 10.3</td></tr>
       <tr><td>Quedarse inmóvil</td><td>Defensa pasiva: sin movimiento no te registran (fuera del alcance corto)</td><td>Core v1</td><td class="t good">Funcionando · 3.3, 21 sep 2026</td></tr>
       <tr><td>Interacción con objetos</td><td>Recoger evidencia, abrir puertas, activar terminales</td><td>Core v1</td><td class="t bad">Sin empezar</td></tr>
       <tr><td>Vida y daño por contacto</td><td>100 HP, daño con recarga, muerte y reaparición con 3 s de protección</td><td>Core v1</td><td class="t good">Funcionando · Bloque 4</td></tr>
@@ -315,7 +315,7 @@
 Detectar movimiento salta a Persecución desde cualquier posición.
 Desde Búsqueda se vuelve a Persecución si te vuelve a detectar.</pre></div>
 
-  <p><strong>Lo que existe hoy (9 dic 2026):</strong> el círculo completo con la vista como único sentido, más una salida extra: la caza termina al matar al Player, y quien te perseguía olvida el sitio y se calma a la vista. «Oye algo» llega con la 10.3; desde la 10.2 el Player ya dice cuánto ruido hace. La propuesta del DEV, pendiente de confirmar: oír sube la agitación y escribe la memoria con el origen del ruido, pero <strong>nunca enciende Persecución por sí solo</strong>; eso queda reservado a la vista.</p>
+  <p><strong>Lo que existe hoy (11 dic 2026):</strong> el círculo completo con dos sentidos, más una salida extra: la caza termina al matar al Player, y quien te perseguía olvida el sitio y se calma a la vista. <strong>La vista y el oído llenan el mismo medidor de sospecha</strong>: la vista de golpe y el oído poco a poco, más deprisa cuanto más ruido haces. Lleno, te persigue aunque no te haya visto, salvo Alteración, que nunca persigue. El oído atraviesa muros; a quemarropa te oye aunque vayas agachado; y la persecución sigue mientras te vea o te oiga. Al perderte te busca donde te notó por última vez, con el medidor bajando despacio. Decisiones del desarrollador del 11 dic 2026.</p>
 
   <p><strong>El estímulo escala por la derecha; el decaimiento devuelve por la izquierda.</strong> La máquina de estados es el círculo; el medidor de agitación es la fuerza que mueve por él.</p>
 
@@ -350,7 +350,9 @@ Desde Búsqueda se vuelve a Persecución si te vuelve a detectar.</pre></div>
       <tr><td>Ángulo del cono</td><td class="n">90°</td><td class="n">100°</td><td class="n">140°</td></tr>
       <tr><td>Radio 360° cercano</td><td class="n">48 px</td><td class="n">64 px</td><td class="n">80 px</td></tr>
       <tr><td>Giro de la mirada</td><td class="n">90 °/s</td><td class="n">150 °/s</td><td class="n">220 °/s</td></tr>
-      <tr><td>Radio de escucha · umbral de ruido</td><td colspan="3" class="t mid">No existen todavía · Hito 010</td></tr>
+      <tr><td>Radio de escucha al caminar · umbral de ruido</td><td class="n">64 px · 3</td><td class="n">96 px · 1</td><td class="n">160 px · 1</td></tr>
+      <tr><td>Correr se oye a</td><td class="n">192 px</td><td class="n">288 px</td><td class="n">480 px</td></tr>
+      <tr><td>Sospecha al oírte, por segundo y unidad de ruido</td><td class="n">0,2 · nunca persigue</td><td class="n">0,16 · persigue a los 8,7 s caminando o 1,7 s corriendo</td><td class="n">0,2 · a los 4,1 s o 1,2 s</td></tr>
       <tr><td>Estado máximo alcanzable</td><td>Alerta</td><td>Persecución</td><td>Persecución</td></tr>
       <tr><td>Búsqueda antes de rendirse</td><td class="n">— (no busca)</td><td class="n">8 s</td><td class="n">20 s</td></tr>
       <tr><td>Decaimiento de agitación</td><td class="n">0,25/s · vacía en 4 s</td><td class="n">0,08/s · 12,5 s</td><td class="n">0,03/s · 33 s</td></tr>
@@ -522,6 +524,7 @@ Tests/ .................... 14 guiones headless · fuera del paquete Android</pr
       <tr><td>1693 celdas de <code>Ground</code> apuntaban a tilesets inexistentes</td><td>Estiraban el mapa a 82 × 39 casillas y daban errores al consultarlas</td><td class="t good">Pagada · RT-47, 8 dic 2026 (2446 → 753 celdas, malla idéntica)</td></tr>
       <tr><td>Acciones de teclado definidas y sin usar</td><td>Configuración muerta en <code>project.godot</code></td><td class="t good">Pagada · 10.1, 8 dic 2026: el InputManager las lee</td></tr>
       <tr><td>Dibujo de depuración del cono de visión en <code>infected.gd</code></td><td>Andamiaje en producción, por decisión del 2026-12-06</td><td>Cuando el sprite del infectado muestre hacia dónde mira</td></tr>
+      <tr><td>Dibujo de depuración del oído en <code>infected.gd</code>, encendido por defecto</td><td>Andamiaje en producción, por decisión del 2026-12-11, mientras se afina el oído</td><td>Apagarlo antes de medir en el teléfono (5.5) y antes de publicar</td></tr>
       <tr><td>Parpadeo provisional al reaparecer</td><td>Señal visual de la protección sin arte</td><td>Con el arte</td></tr>
       <tr><td>Horneado síncrono de la malla (4 ms hoy)</td><td>Segundos con mapas de 150–256 celdas densas</td><td>Medir con el mapa del Capítulo 1 (RT-38)</td></tr>
     </tbody>
@@ -538,7 +541,7 @@ Tests/ .................... 14 guiones headless · fuera del paquete Android</pr
     <tbody>
       <tr><td>Primer commit</td><td class="n">27 mayo 2026</td></tr>
       <tr><td>Commits totales</td><td class="n">34 en 195 días</td></tr>
-      <tr><td>Líneas de GDScript</td><td class="n">2591 de producción · 3582 de pruebas</td></tr>
+      <tr><td>Líneas de GDScript</td><td class="n">2715 de producción · 4098 de pruebas</td></tr>
       <tr><td>Escenas</td><td class="n">6 de juego · 12 de prueba</td></tr>
       <tr><td>Autoloads</td><td class="n">1 · InputManager</td></tr>
       <tr><td>Señales declaradas</td><td class="n">3</td></tr>
@@ -552,7 +555,7 @@ Tests/ .................... 14 guiones headless · fuera del paquete Android</pr
       <tr><td><code>export_presets.cfg</code></td><td class="n">Existe · Android, excluye <code>Tests/</code></td></tr>
       <tr><td>Archivo LICENSE</td><td class="n">No existe · repositorio público</td></tr>
       <tr><td>Veces ejecutado en un teléfono</td><td class="n">Instalado el 6 dic 2026 · medición 5.5 pendiente</td></tr>
-      <tr><td>Pruebas headless</td><td class="n">14 guiones · 334 comprobaciones en verde</td></tr>
+      <tr><td>Pruebas headless</td><td class="n">15 guiones · 380 comprobaciones en verde</td></tr>
       <tr><td>Hallazgos del Red Team</td><td class="n">55 revisados · 0 críticos abiertos · 7 diferidos con disparador</td></tr>
     </tbody>
   </table></div>
@@ -578,7 +581,7 @@ Tests/ .................... 14 guiones headless · fuera del paquete Android</pr
 
   <div class="note">
     <span class="lbl">Velocidad histórica</span>
-    <p>34 commits en 195 días. En septiembre eran 22 en 110, con meses de dos y tres commits; de septiembre a diciembre el código pasó de 190 a 2591 líneas de producción y 3582 de pruebas. Ésa es la velocidad real verificable y la única base honesta para proyectar lo que queda, que sigue siendo la mayor parte del trabajo: todo el contenido.</p>
+    <p>34 commits en 195 días. En septiembre eran 22 en 110, con meses de dos y tres commits; de septiembre a diciembre el código pasó de 190 a 2715 líneas de producción y 4098 de pruebas. Ésa es la velocidad real verificable y la única base honesta para proyectar lo que queda, que sigue siendo la mayor parte del trabajo: todo el contenido.</p>
     <p>No es una crítica: es un dato de planificación. Cualquier calendario que asuma una velocidad mayor sin explicar qué va a cambiar es un calendario de deseos.</p>
   </div>
 </section>
@@ -870,7 +873,7 @@ Tests/ .................... 14 guiones headless · fuera del paquete Android</pr
     <tbody>
       <tr><td>Nunca se había ejecutado en un teléfono</td><td class="t good">Resuelto · 6 dic 2026</td><td>Instalado. Queda medir (tarea 5.5)</td></tr>
       <tr><td>El combate reabre la IA y los controles</td><td class="t mid">Medio</td><td>Decidido el 8 dic 2026. Se diseña después del 011, con el bucle de sigilo cerrado, para no equilibrar dos cosas a la vez</td></tr>
-      <tr><td>Rendimiento con 15–20 infectados sin medir en dispositivo</td><td class="t mid">Medio</td><td>En PC: 1,3–1,9 ms con 20. Tarea 5.5 con <code>mostrar_vision</code> apagado</td></tr>
+      <tr><td>Rendimiento con 15–20 infectados sin medir en dispositivo</td><td class="t mid">Medio</td><td>En PC: 1,3–1,9 ms con 20. Tarea 5.5 con <code>mostrar_vision</code> y <code>mostrar_oido</code> apagados</td></tr>
       <tr><td>Pérdida del archivo de firma</td><td class="t bad">Crítico e irreversible</td><td>Activar la firma gestionada por Play desde la primera subida y respaldar el archivo fuera del equipo</td></tr>
       <tr><td>El sigilo táctil no se siente bien</td><td class="t bad">Crítico</td><td>Prototipar en teléfono antes que arte y narrativa</td></tr>
       <tr><td>La estética exige lo que el hardware castiga</td><td class="t bad">Alto</td><td>Decidir las alternativas antes de producir arte</td></tr>

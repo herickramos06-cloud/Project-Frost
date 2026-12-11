@@ -1,16 +1,20 @@
 extends CharacterBody2D
-## Infectado. Detecta al Player por distancia y línea de visión, lo persigue, y
-## al perderlo acude a la última posición donde lo vio.
+## Infectado. Te detecta por la vista y por el oído, te persigue, y al perderte
+## acude a la última posición donde te notó.
 ##
 ## Ve dentro de un cono hacia donde mira, más un alcance corto en redondo para
 ## lo que tiene encima, y un muro entre los dos lo ciega. Sin nada que perseguir
 ## merodea: elige un sitio cerca, se para a encararlo y va. Fuera del alcance
 ## corto sólo te ve si te mueves: quedarse quieto es una defensa (tarea 3.3).
+##
+## Oye el ruido que haces al moverte, a través de los muros (tarea 10.3). La
+## vista y el oído llenan el mismo medidor de sospecha (agitacion): la vista de
+## golpe, el oído poco a poco. Lleno, te persigue aunque no te haya visto.
 
 ## Las cuatro conductas. Sólo una está activa a la vez.
 ## Rutina      — no sabe nada de ti. Sin rutas de patrulla, merodea cerca de donde está.
-## Alerta      — agitado sin verte. Camina al último sitio donde te vio y, al llegar, lo olvida y merodea nervioso.
-## Persecución — te tiene detectado y va hacia ti.
+## Alerta      — inquieto sin verte. Camina al último sitio donde te vio u oyó y, al llegar, lo olvida y merodea nervioso.
+## Persecución — te ve, o te oye con la sospecha llena, y va hacia ti.
 ## Búsqueda    — te perdió. Corre a la última posición conocida y registra la zona hasta rendirse.
 enum Estado { RUTINA, ALERTA, PERSECUCION, BUSQUEDA }
 
@@ -49,8 +53,18 @@ var vision_radius: float = 190.0
 ## Apertura total del cono de visión, en grados.
 var vision_angle: float = 100.0
 
-## Alcance a quemarropa, en píxeles, que funciona en 360° mire donde mire.
+## Alcance a quemarropa, en píxeles, que funciona en 360° mire donde mire. Ahí
+## también oye moverse al Player aunque vaya agachado.
 var close_radius: float = 64.0
+
+## Hasta dónde oye un ruido de caminar, en píxeles. Correr llega al triple.
+var hearing_radius: float = 96.0
+
+## Ruido mínimo que le inquieta (agachado 0, caminar 1, correr 3).
+var noise_threshold: float = 1.0
+
+## Cuánto sube la agitación por segundo y por unidad de ruido mientras te oye.
+var agitacion_por_ruido: float = 0.16
 
 ## Cuánto tarda en girar la cabeza, en grados por segundo.
 var turn_speed: float = 150.0
@@ -77,6 +91,13 @@ var max_estado: int = Estado.PERSECUCION
 ## sprite es un círculo negro y no dice hacia dónde mira. Se retira cuando el
 ## arte del infectado muestre la dirección (cabeza, ojos).
 @export var mostrar_vision: bool = false
+
+## Dibuja hasta dónde oye: a quemarropa, caminando y corriendo. Sólo para
+## depurar. Segunda excepción a la regla de no conservar andamiaje, pedida por
+## el desarrollador el 2026-12-11 para afinar el oído jugando: encendido por
+## defecto mientras se afina. Hay que apagarlo antes de medir el rendimiento en
+## el teléfono (tarea 5.5) y antes de publicar.
+@export var mostrar_oido: bool = true
 
 ## Qué capas cortan la línea de visión. Sólo el Mundo (capa 1).
 ## Player (capa 2) e Infectados (capa 3) se dejan fuera a propósito: si el rayo
@@ -131,6 +152,16 @@ const DISTANCIA_PUNTO_RUTA: float = 8.0
 ## punto que tienes casi debajo es ruido, no una intención.
 const MIRADA_MINIMA: float = 30.0
 
+## La sospecha mínima con la que se queda al oírte. Lo justo para que se le vea
+## girarse e ir a mirar, y para que un ruido suelto no lo haga saltar de Rutina a
+## Alerta y vuelta en un par de fotogramas. Con el decaimiento de cada fase son
+## 1,2 s de Alerta en Alteración, 3,75 s en Hostilidad y 10 s en Adaptación.
+const AGITACION_AL_OIR: float = 0.3
+
+## Cómo suena a quemarropa moverse agachado: como caminar. Lo que tiene encima
+## lo oye aunque no haga ruido, igual que lo ve aunque esté quieto.
+const RUIDO_A_QUEMARROPA: float = 1.0
+
 ## A qué distancia del Player deja de avanzar un perseguidor, en píxeles (RT-19,
 ## RT-23). Más cerca sólo actúa la separación entre infectados, que los reparte
 ## a tu alrededor en vez de fundirlos en tu centro, y ya no rebasan el punto
@@ -151,6 +182,14 @@ const TRAMOS_CONO: int = 48
 const AMARILLO_BORDE := Color(1.0, 0.86, 0.20, 0.55)
 const AMARILLO_RELLENO := Color(1.0, 0.86, 0.20, 0.10)
 const ROJO_CERCA := Color(1.0, 0.35, 0.30, 0.55)
+
+## Sólo para el dibujo del oído. Azul, para no confundirse con el amarillo del
+## cono ni con el rojo del alcance corto: más marcado lo que oye caminando, más
+## tenue lo que oye corriendo. Saturado para que se lea tanto sobre el suelo
+## claro como sobre el fondo oscuro.
+const AZUL_OIDO := Color(0.15, 0.55, 1.0, 0.80)
+const AZUL_OIDO_TENUE := Color(0.15, 0.55, 1.0, 0.50)
+const TRAMOS_OIDO: int = 64
 
 ## Perfil del que salen los valores de respaldo cuando uno del perfil asignado
 ## no es válido (RT-32), y el que se usa si no se asigna ninguno.
@@ -272,6 +311,9 @@ func _aplicar_perfil() -> void:
 	vision_radius = _valor_seguro("vision_radius", profile.vision_radius, 0.0, r.vision_radius)
 	vision_angle = _valor_seguro("vision_angle", profile.vision_angle, 10.0, r.vision_angle, 360.0)
 	close_radius = _valor_seguro("close_radius", profile.close_radius, 0.0, r.close_radius)
+	hearing_radius = _valor_seguro("hearing_radius", profile.hearing_radius, 0.0, r.hearing_radius)
+	noise_threshold = _valor_seguro("noise_threshold", profile.noise_threshold, 0.0, r.noise_threshold)
+	agitacion_por_ruido = _valor_seguro("agitacion_por_ruido", profile.agitacion_por_ruido, 0.0, r.agitacion_por_ruido)
 	wander_radius = _valor_seguro("wander_radius", profile.wander_radius, 0.0, r.wander_radius)
 	wander_pause = _valor_seguro("wander_pause", profile.wander_pause, 0.0, r.wander_pause)
 	search_duration = _valor_seguro("search_duration", profile.search_duration, 0.0, r.search_duration)
@@ -283,6 +325,10 @@ func _aplicar_perfil() -> void:
 	# Valores válidos uno a uno pero incoherentes entre sí: también se avisa.
 	for aviso in _avisos_de_perfil(profile):
 		push_warning("Infectado '%s' (%s): %s" % [name, profile.resource_path.get_file(), aviso])
+
+	# El dibujo del oído depende del perfil y de nada más: se rehace aquí, no en
+	# cada fotograma.
+	queue_redraw()
 
 	# Si el nuevo perfil impone un techo inferior al estado actual, reajustar
 	# inmediatamente (RT-33: también Alerta cuando el techo es Rutina).
@@ -378,7 +424,12 @@ func _physics_process(delta: float) -> void:
 	agitacion -= agitacion_decaimiento * delta
 	agitacion = clampf(agitacion, 0.0, 1.0)
 
-	_evaluar_transiciones(_percibir())
+	# Primero la vista: si te ve, ya lo sabe todo. Si no, escucha. Al Player se le
+	# busca una sola vez (_jugador()) y se le pasa a los dos sentidos.
+	var jugador: Node2D = _jugador()
+	var visto: bool = _percibir(jugador)
+	var oido: bool = false if visto else _oir(jugador, delta)
+	_evaluar_transiciones(visto, oido)
 
 	# Cada conducta decide únicamente A DÓNDE quiere ir y si se detiene al
 	# llegar. El movimiento en sí es común a las cuatro y vive en _avanzar().
@@ -502,21 +553,19 @@ func _mirada_deseada() -> Vector2:
 
 # --- Percepción --------------------------------------------------------------
 
-## Único sitio del script que sabe que el Player existe. Devuelve si lo tiene
-## detectado ahora mismo y, de paso, refresca la memoria.
-func _percibir() -> bool:
-	var jugador: Node2D = _jugador()
+## La vista. Si ve al Player ahora mismo y, de paso, refresca la memoria. El
+## Player lo entrega _jugador(), el único sitio del script que sabe que existe.
+func _percibir(jugador: Node2D) -> bool:
 	if jugador == null:
 		return false
 	_comprobar_contacto(jugador)
 
 	var distancia: float = global_position.distance_to(jugador.global_position)
-	
-	# Quedarse quieto te salva (sigilo), a menos que estés a quemarropa.
-	# Si estás lejos y no te mueves físicamente, el infectado te ignora.
-	var cuerpo := jugador as CharacterBody2D
-	var se_mueve: bool = cuerpo != null and cuerpo.velocity.length_squared() > 0.001
-	if distancia > close_radius and not se_mueve:
+
+	# Quedarse quieto te salva (sigilo), a menos que estés a quemarropa. Si se
+	# mueve lo dice el Player (is_moving()), con el mismo criterio que su ruido:
+	# lo que el ojo ve moverse es lo que el oído oye.
+	if distancia > close_radius and not jugador.is_moving():
 		return false
 
 	# La geometría va antes que el rayo a propósito: es la comprobación barata y
@@ -535,6 +584,34 @@ func _percibir() -> bool:
 	# sitio donde estuvo — no un puntero que lo siga.
 	_ultima_posicion_conocida = jugador.global_position
 	_tiene_memoria = true
+	return true
+
+
+## El oído. Si oye al Player ahora mismo. Al oírlo recuerda el sitio del ruido
+## y le sube la sospecha poco a poco: un ruido sostenido acaba llenando el
+## medidor y lo lleva a perseguirte sin haberte visto (decisión del
+## 2026-12-11). La vista lo llena de golpe; el oído, a agitacion_por_ruido ×
+## ruido por segundo, contra el decaimiento de siempre.
+##
+## Atraviesa muros: sólo cuenta la distancia. Un ruido de nivel N se oye hasta
+## N × hearing_radius, y por debajo de noise_threshold no le inquieta. A
+## quemarropa oye moverse al Player aunque vaya agachado.
+func _oir(jugador: Node2D, delta: float) -> bool:
+	if jugador == null or not jugador.is_moving():
+		return false
+	var distancia: float = global_position.distance_to(jugador.global_position)
+	var ruido: float = jugador.noise_level()
+	var alcance: float = hearing_radius * ruido
+	if distancia <= close_radius:
+		ruido = maxf(ruido, RUIDO_A_QUEMARROPA)
+		alcance = maxf(alcance, close_radius)
+	if ruido <= 0.0 or ruido < noise_threshold or distancia > alcance:
+		return false
+
+	# Como con la vista, la memoria es una copia del sitio, no el nodo.
+	_ultima_posicion_conocida = jugador.global_position
+	_tiene_memoria = true
+	agitacion = minf(maxf(agitacion, AGITACION_AL_OIR) + agitacion_por_ruido * ruido * delta, 1.0)
 	return true
 
 
@@ -624,8 +701,9 @@ func _hay_linea_de_vision(destino: Vector2) -> bool:
 	return get_world_2d().direct_space_state.intersect_ray(consulta).is_empty()
 
 
-func _evaluar_transiciones(detectado: bool) -> void:
-	if detectado:
+## `visto`: lo ve ahora mismo. `oido`: no lo ve, pero lo oye.
+func _evaluar_transiciones(visto: bool, oido: bool) -> void:
+	if visto:
 		agitacion = 1.0
 
 	match _estado:
@@ -641,10 +719,14 @@ func _evaluar_transiciones(detectado: bool) -> void:
 			elif agitacion <= 0.0:
 				cambiar_estado(Estado.RUTINA)
 		Estado.PERSECUCION:
-			if not detectado:
+			# Sigue mientras te vea o te oiga. Agacharte lejos, o callarte con un
+			# muro de por medio, corta el rastro; agacharte a quemarropa, no. Al
+			# perderte te busca donde te notó por última vez, y el medidor baja
+			# despacio: si vuelve a oírte, se llena otra vez y vuelve a por ti.
+			if not visto and not oido:
 				cambiar_estado(Estado.BUSQUEDA)
 		Estado.BUSQUEDA:
-			if detectado or agitacion >= 1.0:
+			if visto or agitacion >= 1.0:
 				cambiar_estado(Estado.PERSECUCION)
 			# Si se agota el tiempo de búsqueda, _conducta_busqueda() olvida el punto
 			# recordado y pasa a RUTINA. Con agitación restante, RUTINA lo pasa a
@@ -860,17 +942,42 @@ func _avanzar(delta: float) -> void:
 	move_and_slide()
 
 
-## Dibujo de depuración: el cono en V saliendo de los ojos, el alcance corto y
-## el alcance total. En espacio local, que aquí coincide con el global porque el
-## nodo nunca rota: lo que gira es la mirada, no el cuerpo.
+## Dibujo de depuración: el oído debajo y la vista encima. En espacio local, que
+## aquí coincide con el global porque el nodo nunca rota: lo que gira es la
+## mirada, no el cuerpo.
+func _draw() -> void:
+	if mostrar_oido:
+		_dibujar_oido()
+	if mostrar_vision:
+		_dibujar_vision()
+
+
+## Hasta dónde oye: a quemarropa (moverse agachado), caminando y corriendo. Sólo
+## los ruidos que llegan a su umbral, así que Alteración sólo tiene el círculo de
+## correr. Los ruidos de caminar y correr se los pregunta al Player en vez de
+## copiarlos, para que el dibujo no mienta si se afinan; sin Player a la vista
+## (protegido o muerto) usa la escala del GDD, 1 y 3.
+func _dibujar_oido() -> void:
+	var caminar: float = 1.0
+	var correr: float = 3.0
+	var jugador: Node2D = _jugador()
+	if jugador != null and jugador.get("walk_noise") is float and jugador.get("run_noise") is float:
+		caminar = jugador.get("walk_noise")
+		correr = jugador.get("run_noise")
+	if RUIDO_A_QUEMARROPA >= noise_threshold:
+		draw_arc(Vector2.ZERO, close_radius, 0.0, TAU, 32, AZUL_OIDO, 1.0)
+	if caminar > 0.0 and caminar >= noise_threshold:
+		draw_arc(Vector2.ZERO, hearing_radius * caminar, 0.0, TAU, TRAMOS_OIDO, AZUL_OIDO, 2.0)
+	if correr > 0.0 and correr >= noise_threshold:
+		draw_arc(Vector2.ZERO, hearing_radius * correr, 0.0, TAU, TRAMOS_OIDO, AZUL_OIDO_TENUE, 1.5)
+
+
+## El cono en V saliendo de los ojos, el alcance corto y el alcance total.
 ##
 ## La V arranca en el borde del cuerpo y no en su centro, que es donde de verdad
 ## se mide el ángulo. Son 24 px de diferencia en el vértice, imperceptibles, y a
 ## cambio se lee como una mirada en vez de como un gráfico de sectores.
-func _draw() -> void:
-	if not mostrar_vision:
-		return
-
+func _dibujar_vision() -> void:
 	var encara: float = _mirada.angle()
 	var medio_cono: float = deg_to_rad(vision_angle) / 2.0
 
