@@ -245,8 +245,8 @@
     <thead><tr><th>Mecánica</th><th>Descripción</th><th>Prioridad</th><th>Estado</th></tr></thead>
     <tbody>
       <tr><td>Movimiento top-down</td><td>8 direcciones, velocidad analógica por joystick</td><td>Core v1</td><td class="t good">Funcionando</td></tr>
-      <tr><td>Caminar / correr / agacharse</td><td>Tres velocidades con distinto ruido generado</td><td>Core v1</td><td class="t mid">Velocidades hechas · 10.1 · ruido en 10.2</td></tr>
-      <tr><td>Sistema de ruido</td><td>Cada acción genera un valor que los infectados detectan</td><td>Core v1</td><td class="t mid">Siguiente · Hito 010</td></tr>
+      <tr><td>Caminar / correr / agacharse</td><td>Tres velocidades con distinto ruido generado</td><td>Core v1</td><td class="t good">Hecho · 10.1 y 10.2</td></tr>
+      <tr><td>Sistema de ruido</td><td>Cada acción genera un valor que los infectados detectan</td><td>Core v1</td><td class="t mid">Emitido · 10.2 · oído en 10.3</td></tr>
       <tr><td>Quedarse inmóvil</td><td>Defensa pasiva: sin movimiento no te registran (fuera del alcance corto)</td><td>Core v1</td><td class="t good">Funcionando · 3.3, 21 sep 2026</td></tr>
       <tr><td>Interacción con objetos</td><td>Recoger evidencia, abrir puertas, activar terminales</td><td>Core v1</td><td class="t bad">Sin empezar</td></tr>
       <tr><td>Vida y daño por contacto</td><td>100 HP, daño con recarga, muerte y reaparición con 3 s de protección</td><td>Core v1</td><td class="t good">Funcionando · Bloque 4</td></tr>
@@ -274,7 +274,7 @@
     </tbody>
   </table></div>
   <p>Las proporciones del v1 se conservan; sólo sube la escala en torno a 1,5×. El infectado cae deliberadamente <strong>entre caminar y correr</strong>: caminando no escapas, corriendo sí, pero correr hace ruido y atrae a los demás. Esa es la tensión que sostiene el sigilo.</p>
-  <p>Caminar quedó <strong>fijado en 180 px/s</strong> el 9 sep 2026. Correr (320) y agacharse (90) están en código desde la tarea 10.1 (8 dic 2026), con Shift y Ctrl en el teclado. Si el jugador pide las dos cosas, <strong>gana correr</strong>: es la huida, y un botón de huir que no responde es lo peor que puede pasar en un juego de sigilo. El ruido que genera cada modo llega con la 10.2.</p>
+  <p>Caminar quedó <strong>fijado en 180 px/s</strong> el 9 sep 2026. Correr (320) y agacharse (90) están en código desde la tarea 10.1 (8 dic 2026), con Shift y Ctrl en el teclado. Si el jugador pide las dos cosas, <strong>gana correr</strong>: es la huida, y un botón de huir que no responde es lo peor que puede pasar en un juego de sigilo. Desde la 10.2 cada modo hace su ruido mientras el jugador se mueve: agachado 0, caminar 1 y correr 3. Quieto no hace ruido, y empujar un muro de frente cuenta como quieto. El ruido sale del modo y no de la velocidad: con medio joystick se camina a la velocidad de agachado, pero suena a caminar.</p>
 
   <h4>Sistema de presión dinámica</h4>
   <p>La dificultad crece por tres vectores simultáneos, heredados del v1: <strong>densidad enemiga</strong> creciente, <strong>deterioro del entorno</strong> que cambia las rutas conocidas, y <strong>fases más avanzadas</strong> de infectados conforme avanza el relato.</p>
@@ -315,7 +315,7 @@
 Detectar movimiento salta a Persecución desde cualquier posición.
 Desde Búsqueda se vuelve a Persecución si te vuelve a detectar.</pre></div>
 
-  <p><strong>Lo que existe hoy (8 dic 2026):</strong> el círculo completo con la vista como único sentido, más una salida extra: la caza termina al matar al Player, y quien te perseguía olvida el sitio y se calma a la vista. «Oye algo» llega con el Hito 010. La propuesta del DEV, pendiente de confirmar: oír sube la agitación y escribe la memoria con el origen del ruido, pero <strong>nunca enciende Persecución por sí solo</strong>; eso queda reservado a la vista.</p>
+  <p><strong>Lo que existe hoy (9 dic 2026):</strong> el círculo completo con la vista como único sentido, más una salida extra: la caza termina al matar al Player, y quien te perseguía olvida el sitio y se calma a la vista. «Oye algo» llega con la 10.3; desde la 10.2 el Player ya dice cuánto ruido hace. La propuesta del DEV, pendiente de confirmar: oír sube la agitación y escribe la memoria con el origen del ruido, pero <strong>nunca enciende Persecución por sí solo</strong>; eso queda reservado a la vista.</p>
 
   <p><strong>El estímulo escala por la derecha; el decaimiento devuelve por la izquierda.</strong> La máquina de estados es el círculo; el medidor de agitación es la fuerza que mueve por él.</p>
 
@@ -538,7 +538,7 @@ Tests/ .................... 14 guiones headless · fuera del paquete Android</pr
     <tbody>
       <tr><td>Primer commit</td><td class="n">27 mayo 2026</td></tr>
       <tr><td>Commits totales</td><td class="n">34 en 195 días</td></tr>
-      <tr><td>Líneas de GDScript</td><td class="n">2534 de producción · 3450 de pruebas</td></tr>
+      <tr><td>Líneas de GDScript</td><td class="n">2591 de producción · 3582 de pruebas</td></tr>
       <tr><td>Escenas</td><td class="n">6 de juego · 12 de prueba</td></tr>
       <tr><td>Autoloads</td><td class="n">1 · InputManager</td></tr>
       <tr><td>Señales declaradas</td><td class="n">3</td></tr>
@@ -552,7 +552,7 @@ Tests/ .................... 14 guiones headless · fuera del paquete Android</pr
       <tr><td><code>export_presets.cfg</code></td><td class="n">Existe · Android, excluye <code>Tests/</code></td></tr>
       <tr><td>Archivo LICENSE</td><td class="n">No existe · repositorio público</td></tr>
       <tr><td>Veces ejecutado en un teléfono</td><td class="n">Instalado el 6 dic 2026 · medición 5.5 pendiente</td></tr>
-      <tr><td>Pruebas headless</td><td class="n">14 guiones · 300 comprobaciones en verde</td></tr>
+      <tr><td>Pruebas headless</td><td class="n">14 guiones · 334 comprobaciones en verde</td></tr>
       <tr><td>Hallazgos del Red Team</td><td class="n">55 revisados · 0 críticos abiertos · 7 diferidos con disparador</td></tr>
     </tbody>
   </table></div>
@@ -578,7 +578,7 @@ Tests/ .................... 14 guiones headless · fuera del paquete Android</pr
 
   <div class="note">
     <span class="lbl">Velocidad histórica</span>
-    <p>34 commits en 195 días. En septiembre eran 22 en 110, con meses de dos y tres commits; de septiembre a diciembre el código pasó de 190 a 2534 líneas de producción y 3450 de pruebas. Ésa es la velocidad real verificable y la única base honesta para proyectar lo que queda, que sigue siendo la mayor parte del trabajo: todo el contenido.</p>
+    <p>34 commits en 195 días. En septiembre eran 22 en 110, con meses de dos y tres commits; de septiembre a diciembre el código pasó de 190 a 2591 líneas de producción y 3582 de pruebas. Ésa es la velocidad real verificable y la única base honesta para proyectar lo que queda, que sigue siendo la mayor parte del trabajo: todo el contenido.</p>
     <p>No es una crítica: es un dato de planificación. Cualquier calendario que asuma una velocidad mayor sin explicar qué va a cambiar es un calendario de deseos.</p>
   </div>
 </section>

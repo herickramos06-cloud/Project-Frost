@@ -1375,9 +1375,11 @@
           desde esta tarea <strong>lee también el teclado</strong> (Shift corre, Ctrl agacha): correr y agacharse se prueban en PC
           sin esperar al teléfono. Si se piden las dos cosas, gana correr. Verificado con
           <code>test_modos_movimiento</code>: 38/38, y 90,0 · 180,0 · 320,0 px/s medidos.</span></li>
-      <li><span class="tid">10.2</span><span class="tbody"><strong>Ruido emitido.</strong> El Player expone cuánto ruido hace ahora
+      <li class="ok"><span class="tid">10.2</span><span class="tbody"><span class="done-tag">Hecho 9 dic</span><strong>Ruido emitido.</strong> El Player expone cuánto ruido hace ahora
           mismo (0 agachado o quieto, 1 caminando, 3 corriendo) con el mismo patrón que <code>media_silueta()</code> e
-          <code>is_protected()</code>: el infectado pregunta; el Player no sabe que existen infectados.</span></li>
+          <code>is_protected()</code>: el infectado pregunta; el Player no sabe que existen infectados. Sale del modo y no
+          de la velocidad, y quieto es la velocidad que queda después de chocar: empujar un muro de frente no suena.
+          Verificado con <code>test_modos_movimiento</code>: 72/72.</span></li>
       <li><span class="tid">10.3</span><span class="tbody"><strong>Oído del infectado.</strong> Dos campos nuevos en
           <code>InfectedProfile</code> (radio de escucha 64 · 96 · 160 px, umbral 3 · 1 · 1) y una función <code>_oir()</code>
           junto a <code>_percibir()</code>, que sigue siendo el único punto que conoce al Player. Oír sube la agitación y escribe la
@@ -1492,7 +1494,7 @@
         <tbody>
           <tr>
             <td>Líneas de GDScript</td>
-            <td class="n">2534 · 3450 de pruebas</td>
+            <td class="n">2591 · 3582 de pruebas</td>
             <td>en 34 commits y 195 días · producción y <code>Tests/</code></td>
             <td class="t">Medido 8 dic</td>
           </tr>
@@ -1568,6 +1570,12 @@
             <td class="n">90 px/s</td>
             <td>14,2 s por pantalla</td>
             <td class="t good">En código · 10.1</td>
+          </tr>
+          <tr>
+            <td>Ruido en marcha</td>
+            <td class="n">0 · 1 · 3</td>
+            <td>agachado · caminar · correr; quieto, 0</td>
+            <td class="t good">En código · 10.2</td>
           </tr>
           <tr>
             <td>Velocidad del infectado</td>
@@ -1680,7 +1688,7 @@
           <tr>
             <td>Pruebas headless</td>
             <td class="n">14 guiones</td>
-            <td>300 comprobaciones en verde · 55 hallazgos del Red Team revisados</td>
+            <td>334 comprobaciones en verde · 55 hallazgos del Red Team revisados</td>
             <td class="t">Medido 8 dic</td>
           </tr>
           <tr>
@@ -1803,7 +1811,7 @@
           <tr>
             <td>Sustituir el desarrollo por la planificación</td>
             <td class="t good">Corregido</td>
-            <td>De 190 líneas en septiembre a 2534 de producción y 3450 de pruebas en diciembre. Esta revisión no planifica:
+            <td>De 190 líneas en septiembre a 2591 de producción y 3582 de pruebas en diciembre. Esta revisión no planifica:
               reconcilia los documentos con lo medido</td>
           </tr>
         </tbody>

@@ -886,6 +886,32 @@ RT-38 (horneado síncrono), RT-39 (rendimiento con muchos infectados, junto a L-
 
 ---
 
+## 2026-12-09
+
+### Hito 010 · Tarea 10.2 (ruido emitido por el Player)
+* **Sistema:** Player
+* **Decisión:**
+  1. **El Player dice cuánto ruido hace** con `noise_level()`, igual que dice su silueta (`media_silueta()`) o si está protegido (`is_protected()`): el infectado lo preguntará en la 10.3 y el Player no sabe quién escucha.
+  2. **Ruido por modo, no por velocidad** (decisión del desarrollador, 2026-12-09): agachado 0, caminar 1 y correr 3 (GDD v2 §4), exportados en `player.gd` junto a las velocidades (`crouch_noise`, `walk_noise`, `run_noise`) y relacionados con el modo sólo en `_ruido_de()`. Con medio joystick se camina a 90 px/s, la velocidad de agachado, y suena a caminar: agacharse es la acción de sigilo que el jugador elige y ve, mientras que la inclinación del pulgar no se ve ni se controla bien en un teléfono. Si el ruido dependiera de la velocidad, agacharse sobraría con joystick.
+  3. **Quieto no hace ruido**, en ningún modo. `is_moving()` mide la velocidad que le queda al Player después de `move_and_slide()`, con el mismo umbral que usa hoy la vista del infectado (`MOVIMIENTO_MINIMO_CUADRADO`, 0,001 px²/s²). Empujar un muro de frente es estar quieto, y deslizarse por él es moverse: lo que el ojo ve moverse es lo que el oído oye.
+  4. **Escala en `float`**, la misma con la que cada fase comparará su umbral de oído (3 · 1 · 1). Deja sitio a valores intermedios sin cambiar la interfaz.
+  5. **Aviso al arrancar** si los ruidos dejan de cumplir 0 ≤ agachado < caminar < correr. Va junto al de velocidades, ahora los dos en `_comprobar_ajustes_de_marcha()`.
+  6. **Sin señal por ahora:** nadie necesita enterarse de un cambio de ruido. El indicador de la 10.5 la añadirá si le hace falta.
+* **Archivos:** [player.gd](file:///c:/Users/HERICK/Desktop/PROJECT-FROST/juego-zombies-2d/Scripts/Player/player.gd) | [test_modos_movimiento.gd](file:///c:/Users/HERICK/Desktop/PROJECT-FROST/juego-zombies-2d/Tests/test_modos_movimiento.gd)
+* **Verificación:**
+  - `Tests/test_modos_movimiento.tscn` ampliada en vez de duplicar su montaje: cada caso de marcha comprueba también el ruido, y hay casos nuevos de quieto en cada modo, contra un muro de frente y deslizándose, con medio joystick y al morir. **Antes del cambio: 45 PASS, 27 FAIL**; fallan sólo las 27 de ruido y las de la 10.1 siguen en verde. **Después: 72/72**, sin errores ni avisos.
+  - Medido: en marcha 0,0 · 1,0 · 3,0 según el modo, también con teclas de verdad, por táctil y tras reaparecer; quieto, 0,0 en los tres modos; contra un muro de frente avanza 0,00 px en 10 pasos y su ruido es 0,0; en diagonal contra el muro se desliza 12,73 px en 6 pasos y suena a caminar; con medio joystick, 1,0 caminando y 3,0 corriendo; justo al morir pasa de 3,0 a 0,0.
+  - Avisos, con una escena temporal ya borrada: ninguno con los valores por defecto. Salta el de velocidades con agachado a 200, y el de ruidos con agachado a 2, con un ruido negativo, con correr igual que caminar y con NaN.
+  - **Regresión en dos copias.** En la copia de trabajo, con las dos pruebas sin commitear del desarrollador (cuarto marcador `Spawn4` y `mostrar_vision = true`), todo sale igual que la línea de base medida esta mañana antes del cambio. En una copia limpia sin esas dos pruebas, todo sale igual que la regresión del 2026-12-08: salud 38/38, Alteración investiga 12/12, ciclo de vida 8/8, combate en grupo 17/17, arranque de navegación 40/40, perfiles y marcadores 28/28, RT-02 4/4, RT-04 16/16, RT-06 29/29, RT-09 21/21, RT-10 9/9 sin ventana, RT-16 38/38 y roce con esquinas PASS (el más largo, 0,32 s). En las dos, lo único que cambia es esta prueba, de 38 a 72.
+  - **Arranque del juego:** 600 fotogramas de `main.tscn` sin ventana en las dos copias, sin un solo error ni aviso.
+* **Hallazgo para el FIX:** `test_rt16_respawn` supone exactamente tres infectados. Con el cuarto marcador de prueba del desarrollador, el reparto de perfiles y posiciones de `_montar()` se sale de sus listas, el montaje se corta y la prueba pasa de 38 comprobaciones a 7 con 18 errores de script, y aun así termina en verde. Debería aceptar cualquier número de infectados, y un error de script debería contar como fallo.
+* **Pendiente:**
+  - **10.3:** la vista del infectado debe preguntar `is_moving()` en vez de leer la `velocity` del Player, para que el umbral de movimiento viva sólo en el Player.
+  - Ruidos puntuales (lanzar objetos en la v1.1, puertas): `noise_level()` es el ruido continuo de la marcha. Lo puntual necesitará otro mecanismo cuando llegue.
+  - Hoy nadie oye: el efecto se verá jugando cuando exista la 10.3.
+
+---
+
 ## Convenciones de Arquitectura
 
 1. **Estructura de Carpetas:**
@@ -921,6 +947,7 @@ RT-38 (horneado síncrono), RT-39 (rendimiento con muchos infectados, junto a L-
    * La memoria de una posición se guarda **copiando el `Vector2`**, nunca apuntando al nodo. Una referencia sigue moviéndose; una copia es lo que se recuerda.
    * Un mismo dato no se duplica en dos campos que puedan divergir. Si la memoria es también el destino, es un solo campo.
    * **Un único punto de cada script sabe que otra entidad existe.** Cuando cambie la forma de percibirla, se toca ahí y en ningún otro sitio.
+   * **Lo que el Player es y hace lo dice el Player.** Su silueta, si está protegido, si se mueve y cuánto ruido hace se le preguntan (`media_silueta()`, `is_protected()`, `is_moving()`, `noise_level()`) en vez de leerle el estado por dentro: así cada criterio vive en un solo sitio (2026-12-09, tarea 10.2). Queda una excepción: la vista del infectado aún lee `velocity` directamente, hasta la 10.3.
    * Los cambios de estado **no adelantan trabajo caro**. Un estado que oscila en el borde de su condición lo dispararía cada fotograma; el temporizador es la única autoridad sobre cuándo se recalcula una ruta.
 
 7. **Fallos silenciosos:**
@@ -983,7 +1010,9 @@ RT-38 (horneado síncrono), RT-39 (rendimiento con muchos infectados, junto a L-
 - [ ] **RT-08 — rodeos al merodear:** con el mapa del Capítulo 1, descartar destinos cuya ruta sea mucho más larga que la distancia en línea recta.
 - [ ] **RT-05, resto (pendiente de decisión):** la auditoría lo da por parcial: al bajar de Alerta a Rutina porque se agotó la agitación, el infectado no borra `_tiene_memoria`; si la agitación vuelve a subir, regresa al sitio viejo. Hoy no se puede provocar con los sentidos actuales (sólo forzándolo). Arreglo propuesto: olvidar el sitio al entrar en Rutina.
 - [x] **RT-28, autorizado el 2026-12-08:** `AGENT.md` §3 describe ya las carpetas que existen, y el GDD v2 §09 dice que la cámara sigue al Player por el grupo «player».
-- [ ] **Hito 010 — Ruido y sigilo completo** (acordado el 2026-12-08): ~~10.1 modos de movimiento (90 / 180 / 320 px/s) y teclado en el InputManager~~ **hecha el 2026-12-08** · 10.2 ruido emitido por el Player (0 / 1 / 3) · 10.3 oído del infectado (`hearing_radius` 64 / 96 / 160, `noise_threshold` 3 / 1 / 1 en `InfectedProfile`; `_oir()` junto a `_percibir()`) · 10.4 botones táctiles de correr y agacharse · 10.5 indicador de ruido. **Decisiones del desarrollador antes de 10.3:** ¿el oído atraviesa muros? ¿el ruido sostenido enciende Persecución sin verte? **Antes de 10.4:** agacharse, ¿interruptor o mantener?
+- [ ] **Hito 010 — Ruido y sigilo completo** (acordado el 2026-12-08): ~~10.1 modos de movimiento (90 / 180 / 320 px/s) y teclado en el InputManager~~ **hecha el 2026-12-08** · ~~10.2 ruido emitido por el Player (0 / 1 / 3)~~ **hecha el 2026-12-09** · 10.3 oído del infectado (`hearing_radius` 64 / 96 / 160, `noise_threshold` 3 / 1 / 1 en `InfectedProfile`; `_oir()` junto a `_percibir()`) · 10.4 botones táctiles de correr y agacharse · 10.5 indicador de ruido. **Decisiones del desarrollador antes de 10.3:** ¿el oído atraviesa muros? ¿el ruido sostenido enciende Persecución sin verte? **Antes de 10.4:** agacharse, ¿interruptor o mantener?
+- [ ] **10.3 · la vista pregunta `is_moving()`:** hoy la vista del infectado lee la `velocity` del Player con el mismo umbral que `Player.is_moving()`. Al escribir `_oir()`, que `_percibir()` pregunte al Player, para que ojo y oído compartan un solo criterio de movimiento.
+- [ ] **Para el FIX · `test_rt16_respawn` con más de tres infectados:** con un cuarto marcador pasa de 38 comprobaciones a 7 con 18 errores de script y termina en verde (2026-12-09). Que reparta perfiles y posiciones para cualquier número de infectados, y que un error de script cuente como fallo.
 - [ ] **Combate a corta y larga distancia** (decidido el 2026-12-08; no es un shooter): se diseña después del Hito 011. Pide vida del infectado y reacción al golpe (paso 9 del blueprint), botones de atacar y apuntar, y recalibrar las fases.
 - [ ] **Diferidos de la auditoría (lote E), con su disparador:**
   - **RT-38 · horneado síncrono:** 4 ms hoy; segundos con mapas de 150–256 celdas densas. Medir en el teléfono con el mapa del Capítulo 1; si pasa de ~1 s, horneado asíncrono (el arranque ya lo tolera), prehorneado en el editor o una región por sector. *No* fusionar obstrucciones (refutado: no ayuda).

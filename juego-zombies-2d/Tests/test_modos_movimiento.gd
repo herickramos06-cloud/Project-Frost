@@ -1,6 +1,7 @@
 extends Node
-## Test de integración real sobre main.tscn para la tarea 10.1 (Hito 010): los
-## tres modos de marcha del Player, con el InputManager como único puente.
+## Test de integración real sobre main.tscn para las tareas 10.1 y 10.2 (Hito
+## 010): los tres modos de marcha del Player y el ruido que hace cada uno, con el
+## InputManager como único puente.
 ##   - Agachado 90 px/s, caminar 180 px/s y correr 320 px/s (GDD v2 §4).
 ##   - La intención de correr o agacharse llega por el InputManager: desde el
 ##     teclado (acciones «run» y «crouch» de project.godot) o desde los botones
@@ -9,6 +10,10 @@ extends Node
 ##   - El joystick sigue siendo analógico, y teclado y joystick a la vez no dan
 ##     más velocidad que la del modo.
 ##   - Al reaparecer, el Player nuevo obedece la intención que siga pulsada.
+##   - Ruido (10.2): agachado 0, caminar 1 y correr 3 mientras se mueve; quieto,
+##     0 en cualquier modo. Sale del modo, no de la velocidad: medio joystick
+##     suena a caminar. Moverse es la velocidad que queda después de chocar, así
+##     que empujar un muro de frente no suena y deslizarse por él sí.
 ##
 ## Los infectados se retiran al montar: esta prueba mide la marcha del Player y
 ## un golpe o una muerte la falsearían. Su conducta la cubre el resto de Tests/.
@@ -23,6 +28,10 @@ const MAIN_SCENE: PackedScene = preload("res://Scenes/main.tscn")
 const GDD_AGACHADO: float = 90.0
 const GDD_CAMINAR: float = 180.0
 const GDD_CORRER: float = 320.0
+## Ruido de cada modo en marcha, misma tabla y mismo criterio.
+const GDD_RUIDO_AGACHADO: float = 0.0
+const GDD_RUIDO_CAMINAR: float = 1.0
+const GDD_RUIDO_CORRER: float = 3.0
 
 ## Pasos de física de cada medida: 0,2 s. Corriendo son 64 px, más dos pasos de
 ## arranque (75 px en total), dentro del círculo de suelo libre. En suelo
@@ -46,7 +55,7 @@ var _centro: Vector2
 
 func _ready() -> void:
 	_dt = 1.0 / float(Engine.physics_ticks_per_second)
-	print("\n=== TEST INTEGRACION 10.1 · MODOS DE MOVIMIENTO (main.tscn real) ===")
+	print("\n=== TEST INTEGRACION · MODOS DE MOVIMIENTO Y RUIDO (main.tscn real) ===")
 	await _montar()
 	_caso_configuracion()
 	await _caso_teclado()
@@ -54,9 +63,10 @@ func _ready() -> void:
 	await _caso_tactil()
 	await _caso_joystick_analogico()
 	await _caso_quieto()
+	await _caso_muro()
 	await _caso_reaparicion()
 	_soltar_todo()
-	print("\n=== RESUMEN INTEGRACION 10.1 MODOS DE MOVIMIENTO: %d PASS, %d FAIL ===" % [_passed, _failed])
+	print("\n=== RESUMEN INTEGRACION MODOS DE MOVIMIENTO Y RUIDO: %d PASS, %d FAIL ===" % [_passed, _failed])
 	get_tree().quit(1 if _failed > 0 else 0)
 
 
@@ -157,15 +167,41 @@ func _cerca(actual: float, esperada: float) -> bool:
 	return absf(actual - esperada) <= esperada * TOLERANCIA
 
 
-## Dos comprobaciones por caso: la marcha medida (velocidad y dirección) y el
-## modo que el Player dice tener.
+## Ruido configurado en el Player para un modo en marcha, o el del GDD si el
+## Player aún no lo tiene.
+func _ruido_esperado(modo: String) -> float:
+	match modo:
+		"CROUCH":
+			return _configurada("crouch_noise", GDD_RUIDO_AGACHADO)
+		"RUN":
+			return _configurada("run_noise", GDD_RUIDO_CORRER)
+	return _configurada("walk_noise", GDD_RUIDO_CAMINAR)
+
+
+## El ruido que el Player dice hacer ahora mismo, o -1 si todavía no lo dice.
+func _ruido() -> float:
+	return float(_player.noise_level()) if _player.has_method("noise_level") else -1.0
+
+
+## Si el Player dice que se está moviendo: "sí", "no", o "sin is_moving" si
+## todavía no lo dice.
+func _se_mueve() -> String:
+	if not _player.has_method("is_moving"):
+		return "sin is_moving"
+	return "sí" if _player.is_moving() else "no"
+
+
+## Tres comprobaciones por caso: la marcha medida (velocidad y dirección), el
+## modo que el Player dice tener y el ruido de ese modo en marcha.
 func _comprobar(etiqueta: String, v: Vector2, direccion: Vector2, modo: String) -> void:
 	var esperada: float = _esperada(modo)
 	var actual: String = _modo()
-	print("  %s: %.1f px/s, dirección %s, modo %s" % [etiqueta, v.length(), str(v.normalized().snapped(Vector2(0.001, 0.001))), actual])
+	var ruido_esperado: float = _ruido_esperado(modo)
+	print("  %s: %.1f px/s, dirección %s, modo %s, ruido %.1f" % [etiqueta, v.length(), str(v.normalized().snapped(Vector2(0.001, 0.001))), actual, _ruido()])
 	var hacia_donde: bool = v.length() > 0.0 and v.normalized().dot(direccion.normalized()) > 0.999
 	_assert("%s · marcha a %.0f px/s" % [etiqueta, esperada], _cerca(v.length(), esperada) and hacia_donde)
 	_assert("%s · modo %s" % [etiqueta, modo], actual == modo)
+	_assert("%s · ruido %.1f" % [etiqueta, ruido_esperado], _ruido() == ruido_esperado)
 
 
 # --- Entrada simulada -------------------------------------------------------------
@@ -228,6 +264,14 @@ func _caso_configuracion() -> void:
 	print("  velocidades del Player: agachado %.0f · caminar %.0f · correr %.0f" % [agachado, caminar, correr])
 	_assert("las velocidades por defecto son las del GDD (90 · 180 · 320)",
 		agachado == GDD_AGACHADO and caminar == GDD_CAMINAR and correr == GDD_CORRER)
+	_assert("el Player dice si se mueve y cuánto ruido hace (is_moving, noise_level)",
+		_player.has_method("is_moving") and _player.has_method("noise_level"))
+	var ruido_agachado: float = _configurada("crouch_noise", -1.0)
+	var ruido_caminar: float = _configurada("walk_noise", -1.0)
+	var ruido_correr: float = _configurada("run_noise", -1.0)
+	print("  ruidos del Player: agachado %.1f · caminar %.1f · correr %.1f" % [ruido_agachado, ruido_caminar, ruido_correr])
+	_assert("los ruidos por defecto son los del GDD (0 · 1 · 3)",
+		ruido_agachado == GDD_RUIDO_AGACHADO and ruido_caminar == GDD_RUIDO_CAMINAR and ruido_correr == GDD_RUIDO_CORRER)
 
 
 ## Las acciones del teclado, pulsadas por API.
@@ -322,15 +366,19 @@ func _caso_joystick_analogico() -> void:
 	InputManager.set_joystick_vector(Vector2(0.5, 0.0))
 	var medio: Vector2 = await _medir()
 	var esperada_medio: float = _esperada("WALK") * 0.5
-	print("  medio joystick: %.1f px/s (esperado %.0f)" % [medio.length(), esperada_medio])
+	print("  medio joystick: %.1f px/s (esperado %.0f), ruido %.1f" % [medio.length(), esperada_medio, _ruido()])
 	_assert("medio joystick camina a media velocidad", _cerca(medio.length(), esperada_medio))
+	# El ruido sale del modo, no de la velocidad: a 90 px/s, como agachado, pero
+	# caminando, suena a caminar (decisión del 2026-12-09).
+	_assert("medio joystick suena a caminar, no a agachado", _ruido() == _ruido_esperado("WALK"))
 
 	if InputManager.has_method("set_run_intent"):
 		InputManager.set_run_intent(true)
 		var medio_corriendo: Vector2 = await _medir()
 		var esperada_corriendo: float = _esperada("RUN") * 0.5
-		print("  medio joystick corriendo: %.1f px/s (esperado %.0f)" % [medio_corriendo.length(), esperada_corriendo])
+		print("  medio joystick corriendo: %.1f px/s (esperado %.0f), ruido %.1f" % [medio_corriendo.length(), esperada_corriendo, _ruido()])
 		_assert("medio joystick corriendo va a media velocidad de correr", _cerca(medio_corriendo.length(), esperada_corriendo))
+		_assert("medio joystick corriendo suena a correr", _ruido() == _ruido_esperado("RUN"))
 		InputManager.set_run_intent(false)
 
 	# Joystick y teclado hacia el mismo lado: no suman más que la velocidad del modo.
@@ -342,14 +390,90 @@ func _caso_joystick_analogico() -> void:
 	_soltar_todo()
 
 
+## Sin dirección el modo se conserva, pero en ninguno se hace ruido.
 func _caso_quieto() -> void:
-	print("\n=== Quieto: el modo se conserva y la velocidad es cero ===")
+	print("\n=== Quieto: el modo se conserva y no hace ruido ===")
+	var casos: Array = [
+		["sin pulsar nada", [], "WALK"],
+		["agachado", [&"crouch"], "CROUCH"],
+		["con «run» pulsado", [&"run"], "RUN"],
+	]
+	for caso in casos:
+		_soltar_todo()
+		for accion in caso[1]:
+			_pulsar(accion)
+		var quieto: Vector2 = await _medir()
+		print("  %s y sin dirección: %.2f px/s, modo %s, se mueve %s, ruido %.1f" % [caso[0], quieto.length(), _modo(), _se_mueve(), _ruido()])
+		_assert("%s y sin dirección no se mueve" % caso[0], quieto.length() < 0.01)
+		_assert("%s y sin dirección conserva el modo %s" % [caso[0], caso[2]], _modo() == caso[2])
+		_assert("%s y sin dirección no cuenta como moverse" % caso[0], _se_mueve() == "no")
+		_assert("%s y sin dirección no hace ruido" % caso[0], _ruido() == 0.0)
 	_soltar_todo()
-	_pulsar(&"crouch")
-	var quieto: Vector2 = await _medir()
-	_assert("agachado y sin dirección no se mueve (%.2f px/s)" % quieto.length(), quieto.length() < 0.01)
-	_assert("pero sigue agachado (modo %s)" % _modo(), _modo() == "CROUCH")
+
+
+## Moverse es la velocidad que le queda al Player después de chocar, no la que
+## pide la entrada: empujar un muro de frente no suena, deslizarse por él sí.
+func _caso_muro() -> void:
+	print("\n=== Contra un muro: de frente no suena, deslizándose sí ===")
 	_soltar_todo()
+	await get_tree().physics_frame
+	var muro: Array = _muro_lateral()
+	_assert("hay un muro a un lado del círculo libre", not muro.is_empty())
+	if muro.is_empty():
+		return
+	var normal: Vector2 = muro[1]
+	_player.global_position = (muro[0] as Vector2) + normal * (_player.media_silueta() + 4.0)
+	_player.velocity = Vector2.ZERO
+
+	# De frente: empuja perpendicular al muro hasta quedar pegado y mide después.
+	InputManager.set_joystick_vector(-normal)
+	for i in 20:
+		await get_tree().physics_frame
+	var antes: Vector2 = _player.global_position
+	for i in 10:
+		await get_tree().physics_frame
+	var avance: float = _player.global_position.distance_to(antes)
+	print("  de frente: avanza %.2f px en 10 pasos, se mueve %s, ruido %.1f" % [avance, _se_mueve(), _ruido()])
+	_assert("empujando un muro de frente no avanza", avance < 0.5)
+	_assert("empujando un muro de frente no cuenta como moverse", _se_mueve() == "no")
+	_assert("empujando un muro de frente no hace ruido", _ruido() == 0.0)
+
+	# En diagonal contra el muro se desliza a lo largo de él, hacia donde haya
+	# más sitio, y eso sí suena.
+	var tangente: Vector2 = normal.orthogonal()
+	if _distancia_libre(_player.global_position, -tangente) > _distancia_libre(_player.global_position, tangente):
+		tangente = -tangente
+	InputManager.set_joystick_vector((tangente - normal).normalized())
+	await get_tree().physics_frame
+	await get_tree().physics_frame
+	antes = _player.global_position
+	for i in 6:
+		await get_tree().physics_frame
+	var deslizamiento: float = _player.global_position.distance_to(antes)
+	print("  en diagonal: se desliza %.2f px en 6 pasos, se mueve %s, ruido %.1f" % [deslizamiento, _se_mueve(), _ruido()])
+	_assert("en diagonal contra el muro se desliza", deslizamiento > 1.0)
+	_assert("deslizándose cuenta como moverse", _se_mueve() == "sí")
+	_assert("deslizándose suena a caminar", _ruido() == _ruido_esperado("WALK"))
+	_soltar_todo()
+
+
+## Un muro de normal horizontal junto al círculo libre: un rayo a cada lado
+## contra la capa Mundo. Devuelve [punto, normal], o vacío si no hay ninguno.
+## Se llama justo después de esperar un paso de física, con el espacio accesible.
+func _muro_lateral() -> Array:
+	var espacio: PhysicsDirectSpaceState2D = _player.get_world_2d().direct_space_state
+	for direccion in [Vector2.LEFT, Vector2.RIGHT]:
+		var choque: Dictionary = espacio.intersect_ray(PhysicsRayQueryParameters2D.create(_centro, _centro + direccion * 800.0, 1))
+		if not choque.is_empty() and absf((choque["normal"] as Vector2).y) < 0.01:
+			return [choque["position"], choque["normal"]]
+	return []
+
+
+## Cuánto suelo libre hay desde un punto en una dirección, hasta 400 px.
+func _distancia_libre(desde: Vector2, direccion: Vector2) -> float:
+	var espacio: PhysicsDirectSpaceState2D = _player.get_world_2d().direct_space_state
+	var choque: Dictionary = espacio.intersect_ray(PhysicsRayQueryParameters2D.create(desde, desde + direccion * 400.0, 1))
+	return 400.0 if choque.is_empty() else desde.distance_to(choque["position"])
 
 
 ## El modo no vive en el Player muerto: lo resuelve cada Player a partir de lo
@@ -361,7 +485,15 @@ func _caso_reaparicion() -> void:
 	_pulsar(&"run")
 	var world: Node = _main.get_node("World")
 	var viejo: Node = _player
+	# Que muera corriendo, haciendo ruido, para que el silencio al morir signifique algo.
+	_player.global_position = _centro
+	for i in 3:
+		await get_tree().physics_frame
+	var ruido_vivo: float = _ruido()
 	viejo.get_node("HealthComponent").take_damage(1000000.0)
+	var ruido_muerto: float = float(viejo.noise_level()) if viejo.has_method("noise_level") else -1.0
+	print("  corriendo antes de morir: ruido %.1f · justo al morir: ruido %.1f" % [ruido_vivo, ruido_muerto])
+	_assert("al morir deja de hacer ruido", ruido_vivo == _ruido_esperado("RUN") and ruido_muerto == 0.0)
 	var espera: int = 0
 	while (world.get_node_or_null("Player") == null or world.get_node("Player") == viejo) and espera < 120:
 		await get_tree().physics_frame

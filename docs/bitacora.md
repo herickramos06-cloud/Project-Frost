@@ -36,7 +36,7 @@ Tres medidas en lugar de una, las mismas que usa el GDD v2 (§10):
 | Git/GitHub | ✅ |
 | Arquitectura | ✅ |
 | Documentación | ✅ (reconciliada el 8 dic 2026) |
-| Movimiento | ✅ caminar, correr y agacharse (10.1) · ⬜ su ruido (10.2) |
+| Movimiento | ✅ caminar, correr y agacharse (10.1) y su ruido (10.2) |
 | Cámara | ✅ |
 | InputManager | ✅ joystick y teclado (10.1) |
 | Joystick Android | ✅ |
@@ -44,9 +44,9 @@ Tres medidas en lugar de una, las mismas que usa el GDD v2 (§10):
 | Navegación | ✅ |
 | IA de infectados | ✅ Hito 009 |
 | Vida y daño | ✅ |
-| Pruebas headless | ✅ 14 guiones · 300 comprobaciones |
+| Pruebas headless | ✅ 14 guiones · 334 comprobaciones |
 | Export Android | ✅ instalado · ⬜ medición 5.5 |
-| Ruido y oído | ⬜ Hito 010 |
+| Ruido y oído | ✅ ruido emitido (10.2) · ⬜ oído (10.3) |
 | Evidencia y escape | ⬜ Hito 011 |
 | Combate | ⬜ decidido · después del 011 |
 | Sistemas (inventario, guardado, HUD) | ⬜ |
@@ -161,7 +161,7 @@ Cerrado el 13 nov 2026, endurecido en diciembre por tres lotes del Red Team.
 ## **⬜ Hito 010 — Ruido y sigilo completo** *(siguiente)*
 
 * ✅ 10.1 Modos de movimiento: agachado 90, caminar 180, correr 320 px/s; el InputManager lee también teclado (8 dic 2026)  
-* ⬜ 10.2 Ruido emitido por el Player (0 / 1 / 3)  
+* ✅ 10.2 Ruido emitido por el Player (0 / 1 / 3), por modo y sólo en marcha (9 dic 2026)  
 * ⬜ 10.3 Oído del infectado: radio de escucha y umbral por fase  
 * ⬜ 10.4 Botones táctiles de correr y agacharse  
 * ⬜ 10.5 Indicador de ruido mínimo
@@ -219,6 +219,7 @@ Incluye
 * Velocidad fijada en 180 px/s (9 sep 2026)  
 * Tres modos: agachado 90, caminar 180, correr 320 px/s; si se piden a la vez, gana correr (10.1)  
 * Teclado además del joystick: WASD o flechas, Shift corre, Ctrl agacha (10.1)  
+* Ruido por modo en marcha: agachado 0, caminar 1, correr 3; quieto, 0 (10.2)  
 * Cuerpo circular de radio 26 (18 sep 2026)
 
 ---
@@ -359,7 +360,7 @@ Hecho
 
 Pendiente
 
-* ✅ Correr y agacharse (10.1) · ⬜ el ruido que generan (10.2)  
+* ✅ Correr y agacharse (10.1) y el ruido que generan (10.2)  
 * ⬜ Oído del infectado (Hito 010)  
 * ⬜ Evidencia recogible y zona de escape (Hito 011)  
 * ⬜ Combate a corta y larga distancia (decidido el 8 dic 2026; no es un shooter; se diseña tras el 011)
@@ -424,6 +425,7 @@ Pendiente
 | ✅ 8 dic | Auditoría profunda (RT-18 a RT-55) y lote 3 del Fix |
 | ✅ 8 dic | Decisiones: hay combate (corto y largo alcance), teclado en el InputManager, siguiente hito el 010. Documentación reconciliada |
 | ✅ 8 dic | Tarea 10.1: agachado, caminar y correr; teclado en el InputManager |
+| ✅ 9 dic | Tarea 10.2: el Player dice cuánto ruido hace, por modo y sólo en marcha |
 
 ---
 
@@ -458,7 +460,7 @@ Pendiente
 ### **Tareas**
 
 * ✅ 10.1 Modos de movimiento (agachado 90 · caminar 180 · correr 320 px/s) y teclado en el InputManager  
-* ⬜ 10.2 Ruido emitido por el Player  
+* ✅ 10.2 Ruido emitido por el Player  
 * ⬜ 10.3 Oído del infectado (dos decisiones del desarrollador pendientes: muros y Persecución por ruido)  
 * ⬜ 10.4 Botones táctiles de correr y agacharse  
 * ⬜ 10.5 Indicador de ruido
